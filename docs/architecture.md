@@ -1,0 +1,119 @@
+# 백엔드 아키텍처 (MoPL)
+
+패키지 루트는 `com.sprint.mopl`입니다.
+
+## 모듈 구성 (9개)
+
+| 모듈 | 역할 |
+|---|---|
+| `user` | 회원 정보, 프로필, 권한, 계정 잠금 관리 |
+| `auth` | 로그인 세션, JWT·리프레시 토큰, 소셜 로그인, 임시 비밀번호 |
+| `content` | 영화·TV 시리즈·스포츠 작품 등록·수집·검색·평점 집계 |
+| `review` | 작품 리뷰 및 별점 작성·수정·삭제 |
+| `playlist` | 플레이리스트, 영상 항목, 구독, 반응, 댓글 |
+| `watch` | 시청룸 개설·참여·재생 동기화·방 채팅·공개 채팅 |
+| `follow` | 회원 간 팔로우 관계 및 팔로워·팔로우 수 조회 |
+| `dm` | 1:1 대화방, 쪽지 송수신, 읽음 위치 관리 |
+| `notification` | 알림 생성·조회·읽음 처리·중복 방지 및 SSE 전달 |
+
+## 모듈 내부 구조 및 의존 방향
+
+각 모듈은 아래 4개 계층 중 필요한 패키지만 생성합니다.
+
+- `api/`: 다른 모듈에 공개하는 인터페이스(`~Management`), 공개 DTO(`~Summary`), 도메인 이벤트(`api/event/`)
+- `adapter/web/`: REST 컨트롤러, STOMP·SSE 컨트롤러, 요청·응답 DTO(`~Request`, `~Response`)
+- `adapter/listener/`: 다른 모듈 이벤트를 구독하는 리스너
+- `adapter/infra/`: 조회 전용 리포지터리(`~QueryRepository`), Redis 저장소, 외부 API 연동
+- `application/`: 유스케이스 서비스(`~CommandService`, `~QueryService`, 조율용 `~ApplicationService`), 커맨드(`~Command`), 조회 결과 DTO(`application/dto/`의 `~View`)
+- `domain/`: 애그리거트 루트·내부 엔티티·값 객체, 쓰기 JPA 저장소(`~Repository`), 모듈 에러 코드(`~ErrorCode`)
+
+### 의존 방향
+
+- 모듈 내부: `adapter` → `application` → `domain` (`adapter/infra`는 `application/dto`의 `~View`를 반환할 수 있습니다.)
+- 모듈 간: 다른 모듈은 대상 모듈의 `api`와 `api/event`만 참조합니다.
+- `global`: 도메인 패키지에 의존하지 않으며, 최상위 패키지 간 순환 의존을 허용하지 않습니다(`ArchitectureTest`로 검증).
+
+## 네이밍 규칙
+
+| 대상 | 규칙 | 예시 |
+|---|---|---|
+| 모듈·패키지 | 단수 소문자 | `playlist`, `review` |
+| 공개 인터페이스 | `~Management` (`application` 서비스가 구현) | `PlaylistManagement` |
+| 공개 DTO | `~Summary` | `PlaylistSummary` |
+| 도메인 이벤트 | 과거형 + `Event` | `PlaylistCreatedEvent` |
+| 서비스 | 쓰기 `~CommandService`, 읽기 `~QueryService` (인터페이스 없음)<br>타 모듈·외부 API 조율 시 `~ApplicationService` | `PlaylistCommandService`<br>`PlaylistQueryService`<br>`PlaylistApplicationService` |
+| 커맨드 | `application/command/` 아래 `~Command` | `CreatePlaylistCommand` |
+| 저장소 | 쓰기 JPA `~Repository`, 읽기 전용 `~QueryRepository` | `PlaylistRepository`, `PlaylistQueryRepository` |
+| 웹 DTO | `~Request`, `~Response` | `PlaylistCreateRequest`, `PlaylistResponse` |
+| infra 조회 DTO | `application/dto/` 아래 `~View` | `PlaylistItemView` |
+| 예외 | `global.exception.MoplException` + `global.exception.ErrorCode` 구현체 | `MoplException`, `PlaylistErrorCode` |
+| 엔티티 생성·변경 | 정적 팩토리 `create(...)`, 상태 변경은 엔티티 메서드 | `Playlist.create(...)`, `playlist.addItem(...)` |
+
+## 예시 패키지 트리 (`playlist`)
+
+```text
+src/main/java/com/sprint/mopl/
+├── global/
+│   ├── config/                         # WebSocketBrokerConfig, SseEmitterManager 등
+│   └── exception/
+│       ├── MoplException.java
+│       └── ErrorCode.java
+└── playlist/
+    ├── api/
+    │   ├── PlaylistManagement.java
+    │   ├── PlaylistSummary.java
+    │   └── event/
+    │       └── PlaylistCreatedEvent.java
+    ├── adapter/
+    │   ├── web/
+    │   │   ├── PlaylistController.java
+    │   │   └── dto/
+    │   │       ├── PlaylistCreateRequest.java
+    │   │       └── PlaylistResponse.java
+    │   ├── listener/
+    │   │   └── ContentDeletedListener.java
+    │   └── infra/
+    │       └── PlaylistQueryRepository.java
+    ├── application/
+    │   ├── PlaylistApplicationService.java
+    │   ├── PlaylistCommandService.java
+    │   ├── PlaylistQueryService.java
+    │   ├── command/
+    │   │   └── CreatePlaylistCommand.java
+    │   └── dto/
+    │       └── PlaylistItemView.java
+    └── domain/
+        ├── Playlist.java
+        ├── PlaylistItem.java
+        ├── PlaylistSubscription.java
+        ├── PlaylistRepository.java
+        └── PlaylistErrorCode.java
+```
+
+## 저장 위치 (MySQL / Redis)
+
+| 저장소 | 대상 데이터 |
+|---|---|
+| MySQL | 회원, 소셜 계정, 임시 비밀번호, 팔로우, 작품, 리뷰, 플레이리스트(항목·구독·반응·댓글), 시청룸 메타, DM 대화방·쪽지·읽음 위치, 알림 및 중복 방지 기록 |
+| Redis | 로그인 세션, 비밀번호 재요청 제한, 시청룸 참여·프레즌스, 재생 사본, 방장 복귀 대기, 유형별 공개 채팅 |
+| 미저장 | 방 채팅(입장 후 실시간 전달만 수행) |
+
+### Redis 키 표
+
+| 사용처 | 키 | 저장 필드 | 규칙 |
+|---|---|---|---|
+| 로그인 세션 | `session:{userId}` | 세션 ID, 토큰 버전, 갱신 토큰 해시, 만료 시각 | 회원당 1개. 재로그인·잠금·권한 변경 시 이전 연결 종료 |
+| 재요청 제한 | `reset:{emailKey}` | 정규화 이메일 HMAC, 남은 시간 | 모든 요청자에 180초 적용 |
+| 방 참여 | `presence:{userId}`<br>`members:{roomId}` | 회원, 방, 참여 ID, 연결 ID, 역할, 참여 시각, 상태 | 회원당 한 창. 지연 퇴장은 현재 참여 ID 일치 시만 적용 |
+| 재생 사본 | `playback:{roomId}` | 영상 순서, 선택 항목, 상태, 위치(ms), 기준 시각, 버전 | 방장만 조작. 종료 시 정리 |
+| 방장 복귀 | `host-wait:{roomId}` | 이전 재생 상태, 멈춘 위치, 복귀 기한, 참여 ID | 방장만 30초 대기 |
+| 공개 채팅 | `public-chat:{type}` | 메시지 ID, 발신자, 내용, 작성 시각 | 유형별 최근 7일 및 최대 1,000건 유지 |
+
+## STOMP · SSE 위치
+
+- 브로커 설정과 SSE 연결 관리는 `com.sprint.mopl.global.config`에 둡니다.
+- STOMP·SSE 핸들러는 각 도메인 소유 모듈(`watch`, `dm`, `notification`)의 `adapter/web/`에 둡니다.
+
+## 정하지 않은 것
+
+- **애그리거트 간 참조 방식**: 다른 애그리거트를 ID로 참조할지, 애그리거트 루트 객체로 직접 참조할지는 아직 정하지 않았습니다(멘토는 직접 참조 선호).
