@@ -8,18 +8,27 @@
 
 ```mermaid
 flowchart LR
-    Browser["브라우저<br/>(React · 유튜브 플레이어)"]
+    Browser["브라우저<br/>(React 화면<br/>유튜브 플레이어)"]
     Nginx["Nginx"]:::adv
-    App1["서버 1<br/>(Spring Boot)"]
-    App2["서버 2<br/>(Spring Boot)"]:::adv
-    MySQL[("MySQL")]
-    Redis[("Redis")]
-    Kafka["Kafka"]:::adv
-    ES["Elasticsearch"]:::adv
+    YT["유튜브"]
+
+    subgraph Backend["백엔드 (Spring Boot)"]
+        direction TB
+        App1["서버 1"]
+        App2["서버 2"]:::adv
+        App1 <-.->|"8 전달 (미정)"| App2
+    end
+
+    subgraph Data["데이터"]
+        direction TB
+        MySQL[("MySQL")]
+        Redis[("Redis")]
+        Kafka["Kafka"]:::adv
+        ES["Elasticsearch"]:::adv
+    end
 
     subgraph External["외부 서비스"]
         direction TB
-        YT["유튜브 (링크 확인)"]
         Catalog["TMDB · The Sports DB<br/>(자정 수집)"]
         Mail["메일 (임시 비밀번호)"]
         OAuth["Google · Kakao<br/>(소셜 로그인)"]:::adv
@@ -29,6 +38,7 @@ flowchart LR
     Browser <-->|"1 HTTP · 2 WS /ws"| Nginx
     Nginx -.->|"3 SSE 알림"| Browser
     Nginx <-->|"1 · 2"| App1
+    Nginx -.->|"1 · 2"| App2
     App1 -.->|"3 SSE"| Nginx
 
     App1 -->|"4 저장·조회"| MySQL
@@ -36,15 +46,10 @@ flowchart LR
     App1 -->|"6 이벤트"| Kafka
     Kafka -.->|"알림 저장"| App1
     App1 -->|"7 검색·색인"| ES
-    App1 <-.->|"8 전달 (미정)"| App2
 
-    App1 --> YT
-    App1 --> Catalog
-    App1 --> Mail
-    App1 --> OAuth
-    App1 -.-> ImgStorage
-
-    Browser -->|"영상 재생 (서버 미경유)"| YT
+    App1 -->|"9 필요할 때만 호출"| External
+    App1 -->|"링크 확인"| YT
+    Browser -->|"10 영상 재생"| YT
 
     classDef adv stroke-dasharray: 6 4
     classDef tbd stroke-dasharray: 2 3
@@ -55,12 +60,13 @@ flowchart LR
 | `1` HTTP 요청 | 브라우저가 Nginx를 거쳐 Spring Boot 서버로 API 요청을 보냅니다. |
 | `2` WebSocket `/ws` | STOMP 양방향 연결로 시청룸 제어·방 채팅·공개 채팅·DM을 주고받습니다. |
 | `3` SSE 알림 | 서버가 `/api/sse`로 알림과 닫힌 대화의 새 DM을 브라우저에 보냅니다. |
-| `4` MySQL | 회원, 작품, 리뷰, 플레이리스트, 시청룸 메타, DM, 알림 등 영속 데이터를 저장·조회합니다. |
+| `4` MySQL | 회원, 작품, 리뷰, 플레이리스트, 방 기록, DM, 알림 등 오래 남길 데이터를 저장·조회합니다. |
 | `5` Redis | 로그인 세션, 재요청 제한, 시청룸 참여·재생 사본·방장 복귀 대기, 공개 채팅을 저장합니다. |
 | `6` Kafka | 도메인 이벤트를 발행하고 알림 소비자가 받아 DB 저장 및 SSE 전송을 처리합니다. |
 | `7` Elasticsearch | 작품 검색 조회와 색인 갱신을 처리합니다. |
-| `8` 서버 1 ↔ 서버 2 | 다중 서버 환경에서 실시간 상태·메시지를 전달합니다(전달 방식 미정). |
-| 브라우저 → 유튜브 | 영상 스트리밍은 브라우저가 유튜브에서 직접 재생하며 모플 서버는 영상을 보내지 않습니다. |
+| `8` 서버 1 ↔ 서버 2 | 서버가 2대 이상일 때 실시간 상태·메시지를 전달합니다(전달 방식 미정). |
+| `9` 외부 서비스 | 필요할 때만 메일, 작품 수집(TMDB·The Sports DB), 소셜 로그인, 이미지 저장소를 호출합니다. |
+| `10` 유튜브 | 브라우저가 영상을 직접 재생하며 서버를 거치지 않고, 서버는 링크 확인만 합니다. |
 
 - 점선 테두리 상자(`Nginx`, `서버 2`, `Kafka`, `Elasticsearch`, `Google · Kakao`)는 심화 기능으로 현재 기본 구성에는 아직 없습니다.
 - **미정 사항**: 다중 서버 간 전달 방식(`서버 1 ↔ 서버 2`)과 이미지 저장소 위치는 아직 정하지 않았습니다.
