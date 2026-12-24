@@ -12,7 +12,7 @@ sequenceDiagram
     participant Guest as 참여자
     participant Server as 서버
 
-    Host->>Server: STOMP CONNECT (Bearer)
+    Host->>Server: /ws STOMP CONNECT (Authorization: Bearer)
     Host->>Server: SUBSCRIBE /user/queue/room-control
     Host->>Server: SEND /pub/connections/identify {}
     Server-->>Host: CONNECTED (connectionId)
@@ -26,8 +26,16 @@ sequenceDiagram
     Host->>Server: GET /api/rooms/{roomId}
     Server-->>Host: RoomState (version)
 
-    Guest->>Server: STOMP CONNECT → identify → POST /api/rooms/{roomId}/members
-    Guest->>Server: SUBSCRIBE events, chat (receipt) → GET /api/rooms/{roomId}
+    Note over Guest,Server: 참여자도 /ws 연결 · room-control 구독 · identify는 방장과 동일
+
+    Guest->>Server: POST /api/rooms/{roomId}/members (connectionId)
+    Server-->>Guest: Admission
+
+    Guest->>Server: SUBSCRIBE /sub/rooms/{roomId}/events, chat (receipt)
+    Server-->>Guest: RECEIPT
+
+    Guest->>Server: GET /api/rooms/{roomId}
+    Server-->>Guest: RoomState (version)
 
     Host->>Server: SEND /pub/rooms/{roomId}/playback (Command)
     Server-->>Host: PLAYBACK
@@ -45,6 +53,9 @@ sequenceDiagram
     end
 ```
 
+- WebSocket(STOMP) 접속 주소는 `/ws`입니다.
+- `CONNECT` 프레임의 `Authorization` 헤더에 `Bearer <token>`을 보내고, 서버는 활성 로그인 세션으로 회원을 검증합니다.
+- `POST /api/rooms`, `POST /api/rooms/{roomId}/members` 요청에 `connectionId`를 담고, 서버는 세션과 연결 소유자를 확인합니다.
 - `connectionId`는 탭·창마다 다르게 발급됩니다.
 - 방 상태를 조회한 뒤 도착한 이벤트 중 현재 `version`보다 큰 것만 순서대로 반영하며, `version > state.version + 1`이면 방 상태를 다시 조회합니다. 방 채팅은 이력 복구 대상에서 제외합니다.
 - **구독 완료 신호 (확정)**: 클라이언트가 `SUBSCRIBE` 프레임에 `receipt` 헤더를 보내면 서버가 구독 등록 후 STOMP `RECEIPT` 프레임으로 응답합니다. 프론트는 아직 쓰지 않으며, Spring 기본 심플 브로커가 `RECEIPT`를 자동으로 응답하는지는 구현 시 확인합니다.
@@ -63,20 +74,24 @@ sequenceDiagram
 
 ## 방 이벤트 (`RoomEvent`)
 
-시청룸 상태(`OPEN`, `WAITING`, `CLOSED`)와 종료 사유별 전이입니다.
+DB 상태(`watch_rooms.status`: `OPEN`, `CLOSED`)와 `OPEN` 중 실시간 방장 상태(`Room.hostWaiting`, `RoomState.returnDeadline`)의 전이입니다.
 
 ```mermaid
 stateDiagram-v2
     [*] --> OPEN: 방 개설
-    OPEN --> WAITING: 방장 연결 단절 (HOST_AWAY)
-    WAITING --> OPEN: 30초 이내 복귀 (HOST_BACK)
-    OPEN --> CLOSED: 방장 퇴장·종료 (HOST_CLOSED)
-    OPEN --> CLOSED: 로그아웃·다른 기기 로그인·권한 변경 (HOST_SIGNED_OUT)
-    OPEN --> CLOSED: 방장 계정 잠김 (HOST_LOCKED)
-    OPEN --> CLOSED: 작품 삭제 (CONTENT_DELETED)
-    WAITING --> CLOSED: 30초 만료 (HOST_TIMEOUT)
+    state OPEN {
+        state "방장 연결됨" as Connected
+        state "방장 대기" as Waiting
+        [*] --> Connected
+        Connected --> Waiting: 방장 연결 단절 (HOST_AWAY)
+        Waiting --> Connected: 30초 이내 복귀 (HOST_BACK)
+    }
+    OPEN --> CLOSED: 즉시 종료 (HOST_CLOSED, HOST_SIGNED_OUT, HOST_LOCKED, CONTENT_DELETED)
+    Waiting --> CLOSED: 30초 만료 (HOST_TIMEOUT)
     CLOSED --> [*]
 ```
+
+- 대기 중인 방장이 다시 로그인하는 경우는 즉시 종료하지 않고 30초 유예를 유지합니다.
 
 `/sub/rooms/{roomId}/events`로 전달되는 모든 이벤트는 공통 필드 `roomId`, `version`, `type`, `payload`를 가집니다.
 
