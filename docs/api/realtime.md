@@ -4,13 +4,50 @@
 
 ## 연결 순서
 
-1. `/ws`로 WebSocket(STOMP)에 연결하고 `CONNECT` 프레임의 `Authorization` 헤더에 `Bearer <token>`을 보냅니다. 서버는 활성 로그인 세션으로 회원을 검증합니다.
-2. 개인 채널 `/user/queue/room-control`을 구독한 뒤 `/pub/connections/identify`에 `{}`를 발행하면 `{ "type": "CONNECTED", "connectionId": "..." }`를 받습니다. 연결(`connectionId`)은 탭·창마다 다릅니다.
-3. `POST /api/rooms` 또는 `POST /api/rooms/{roomId}/members` 요청에 `connectionId`를 담아 보냅니다. 서버는 세션과 연결 소유자를 확인한 뒤 입장 결과를 반환하며, 방 개설자는 자동 참여합니다.
-4. `/sub/rooms/{roomId}/events`와 `/sub/rooms/{roomId}/chat`을 구독합니다.
-5. 구독 완료 후 `GET /api/rooms/{roomId}`로 최신 방 상태를 조회하고, 조회 이후 도착한 이벤트 중 현재 `version`보다 큰 것만 적용합니다. `version > state.version + 1`처럼 버전이 비면 방 상태를 다시 조회합니다. 방 채팅은 이력 복구 대상에서 제외합니다.
+방 개설·입장부터 재생 제어와 방장 단절 복구까지의 흐름입니다.
 
-> **구독 완료 신호 (확정)**: 클라이언트가 `SUBSCRIBE` 프레임에 `receipt` 헤더를 포함하면, 서버는 구독을 등록한 뒤 STOMP `RECEIPT` 프레임으로 응답합니다. 프론트는 아직 이 방식을 쓰지 않으며, Spring 기본 심플 브로커가 `RECEIPT`를 자동으로 응답하는지는 구현 시 확인합니다.
+```mermaid
+sequenceDiagram
+    participant Host as 방장
+    participant Guest as 참여자
+    participant Server as 서버
+
+    Host->>Server: STOMP CONNECT (Bearer)
+    Host->>Server: SUBSCRIBE /user/queue/room-control
+    Host->>Server: SEND /pub/connections/identify {}
+    Server-->>Host: CONNECTED (connectionId)
+
+    Host->>Server: POST /api/rooms (connectionId)
+    Server-->>Host: Admission (방장 자동 참여)
+
+    Host->>Server: SUBSCRIBE /sub/rooms/{roomId}/events, chat (receipt)
+    Server-->>Host: RECEIPT
+
+    Host->>Server: GET /api/rooms/{roomId}
+    Server-->>Host: RoomState (version)
+
+    Guest->>Server: STOMP CONNECT → identify → POST /api/rooms/{roomId}/members
+    Guest->>Server: SUBSCRIBE events, chat (receipt) → GET /api/rooms/{roomId}
+
+    Host->>Server: SEND /pub/rooms/{roomId}/playback (Command)
+    Server-->>Host: PLAYBACK
+    Server-->>Guest: PLAYBACK
+
+    Host--xServer: 연결 단절
+    Server-->>Guest: HOST_AWAY (30초 대기)
+
+    alt 30초 이내 방장 복귀
+        Host->>Server: 재연결 및 복귀
+        Server-->>Host: HOST_BACK
+        Server-->>Guest: HOST_BACK
+    else 30초 초과
+        Server-->>Guest: CLOSED (HOST_TIMEOUT)
+    end
+```
+
+- `connectionId`는 탭·창마다 다르게 발급됩니다.
+- 방 상태를 조회한 뒤 도착한 이벤트 중 현재 `version`보다 큰 것만 순서대로 반영하며, `version > state.version + 1`이면 방 상태를 다시 조회합니다. 방 채팅은 이력 복구 대상에서 제외합니다.
+- **구독 완료 신호 (확정)**: 클라이언트가 `SUBSCRIBE` 프레임에 `receipt` 헤더를 보내면 서버가 구독 등록 후 STOMP `RECEIPT` 프레임으로 응답합니다. 프론트는 아직 쓰지 않으며, Spring 기본 심플 브로커가 `RECEIPT`를 자동으로 응답하는지는 구현 시 확인합니다.
 
 ## 채널 표
 
@@ -25,6 +62,21 @@
 | 개인 오류 | 실패한 명령에 대한 회신 | `/user/queue/room-control`<br>`{commandId, code, message, version}` | 거절 시 방 상태 유지 |
 
 ## 방 이벤트 (`RoomEvent`)
+
+시청룸 상태(`OPEN`, `WAITING`, `CLOSED`)와 종료 사유별 전이입니다.
+
+```mermaid
+stateDiagram-v2
+    [*] --> OPEN: 방 개설
+    OPEN --> WAITING: 방장 연결 단절 (HOST_AWAY)
+    WAITING --> OPEN: 30초 이내 복귀 (HOST_BACK)
+    OPEN --> CLOSED: 방장 퇴장·종료 (HOST_CLOSED)
+    OPEN --> CLOSED: 로그아웃·다른 기기 로그인·권한 변경 (HOST_SIGNED_OUT)
+    OPEN --> CLOSED: 방장 계정 잠김 (HOST_LOCKED)
+    OPEN --> CLOSED: 작품 삭제 (CONTENT_DELETED)
+    WAITING --> CLOSED: 30초 만료 (HOST_TIMEOUT)
+    CLOSED --> [*]
+```
 
 `/sub/rooms/{roomId}/events`로 전달되는 모든 이벤트는 공통 필드 `roomId`, `version`, `type`, `payload`를 가집니다.
 
