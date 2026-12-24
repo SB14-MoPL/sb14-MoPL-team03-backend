@@ -28,7 +28,8 @@
 
 ## 주요 규칙
 
-- **기본 키**: 모든 `id`는 애플리케이션에서 UUIDv7로 생성해 `BINARY(16)`으로 저장합니다.
+- **기본 키**: 모든 `id`는 애플리케이션에서 UUIDv7로 생성해 `BINARY(16)`으로 저장합니다. 지금 `BaseEntity`는 `GenerationType.UUID`라 v7이 아니며, 엔티티를 만들기 전에 바꿔야 합니다.
+- **대소문자 구분 식별자**: `playlist_items.youtube_id`, `contents.external_id`, `social_accounts.subject`는 `utf8mb4_unicode_ci`에서 대소문자만 다른 값이 중복으로 거절되는 것을 막기 위해 `utf8mb4_bin` 콜레이션을 사용합니다.
 - **시각·불리언·태그**: 시각은 `DATETIME(6)`, 불리언은 `BOOLEAN`, `contents.tags`는 `JSON`을 사용합니다.
 - **안 읽은 DM 알림 중복 방지**: MySQL에는 부분 인덱스가 없으므로 `notifications.unread_dm_conversation_id` 생성 열과 `uq_notifications_one_unread_dm` 유니크 키로 대화방당 미읽음 DM 알림을 1개로 제한합니다.
 - **시청룸 종료 사유**: `watch_rooms.close_reason`은 `HOST_CLOSED`, `HOST_TIMEOUT`, `HOST_SIGNED_OUT`, `HOST_LOCKED`, `CONTENT_DELETED` 5개 값만 허용합니다([realtime.md](../api/realtime.md)와 동일).
