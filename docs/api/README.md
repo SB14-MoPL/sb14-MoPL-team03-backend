@@ -21,7 +21,7 @@
 
 ```json
 {
-  "exceptionName": "USER_NOT_FOUND",
+  "exceptionName": "MoplException",
   "message": "사용자를 찾을 수 없습니다.",
   "details": {}
 }

@@ -19,7 +19,7 @@
 | 연결 식별 | `/pub/connections/identify`<br>`{}` | `/user/queue/room-control`<br>`{type: "CONNECTED", connectionId}` | 창별 고유 연결 ID 발급 |
 | 유형별 공개 채팅 | `/pub/public-chats/{type}`<br>`{content}` (1~500자) | `/sub/public-chats/{type}`<br>`ChatMessage` | `type`: `movie`, `tvSeries`, `sport`. HTTP 이력과 ID로 중복 제거 |
 | 방 채팅 | `/pub/rooms/{roomId}/chat`<br>`{content}` (1~500자) | `/sub/rooms/{roomId}/chat`<br>`ChatMessage` | 참여 연결만 송수신, 저장 없음 |
-| 재생 제어 | `/pub/rooms/{roomId}/playback`<br>`PlaybackCommand` | `/sub/rooms/{roomId}/events`<br>`PLAYBACK` | 방장만 전송. 현재 참여 ID 및 버전 검증 |
+| 재생 제어 | `/pub/rooms/{roomId}/playback`<br>`Command` | `/sub/rooms/{roomId}/events`<br>`PLAYBACK` | 방장만 전송. 현재 참여 ID 및 버전 검증 |
 | 방 변경 이벤트 | HTTP(개설·입장·퇴장·목록 변경·종료)<br>또는 서버 단절 감지 | `/sub/rooms/{roomId}/events`<br>`RoomEvent` | 방 상태 동기화 |
 | 1:1 DM | `/pub/conversations/{conversationId}/direct-messages`<br>`{content}` (1~500자) | `/sub/conversations/{conversationId}/direct-messages`<br>`DirectMessageDto` | 대화 당사자만 송수신. 첫 메시지·방 생성은 HTTP |
 | 개인 오류 | 실패한 명령에 대한 회신 | `/user/queue/room-control`<br>`{commandId, code, message, version}` | 거절 시 방 상태 유지 |
@@ -30,8 +30,8 @@
 
 | `type` | `payload` 필드 | 추가 필드 | 설명 |
 |---|---|---|---|
-| `MEMBERS` | `RoomMember[]` | - | 현재 방 참여자 전체 목록 |
-| `QUEUE` | `{ queue: PlaylistItemDto[], playback: Playback }` | - | 재생목록과 재생 상태 변경 |
+| `MEMBERS` | `Member[]` | - | 현재 방 참여자 전체 목록 |
+| `QUEUE` | `{ queue: Item[], playback: Playback }` | - | 재생목록과 재생 상태 변경 |
 | `PLAYBACK` | `Playback` | `commandId?` | 재생 위치·상태 변경 |
 | `HOST_AWAY` | `RoomState` | - | 방장 단절로 30초 대기 전환 |
 | `HOST_BACK` | `RoomState` | - | 대기 중인 방장 복귀 |
@@ -49,7 +49,7 @@ DB `watch_rooms.close_reason` 컬럼과 같은 값을 사용합니다.
 | `HOST_LOCKED` | 방장 계정 잠김 |
 | `CONTENT_DELETED` | 연결된 작품이 삭제됨 |
 
-## 재생 명령 (`PlaybackCommand`)
+## 재생 명령 (`Command`)
 
 - `SELECT` (`itemId`): 해당 영상을 정지 상태로 준비합니다.
 - `PREVIOUS`, `NEXT`: 이전·다음 영상을 정지 상태로 준비합니다.
@@ -57,7 +57,7 @@ DB `watch_rooms.close_reason` 컬럼과 같은 값을 사용합니다.
 - `SEEK` (`positionMs`): 절대 위치(ms)로 이동합니다(±10초 이동 포함).
 - `ENDED`: 빈 플레이어로 전환하며 방은 유지합니다.
 
-재생 중 클라이언트 기준 위치는 `positionMs + (serverTime - changedAt)`로 계산하고, 정지·대기 중에는 고정합니다. 오차가 3초를 넘으면 보정하며 초기 점검 주기는 5초입니다.
+재생 중 클라이언트 기준 위치는 `positionMs + (서버의 현재 시각 - changedAt)`으로 계산하고, 정지·대기 중에는 고정합니다. `serverTime`은 이벤트를 보낸 때의 서버 시각이며 클라이언트가 자기 시계와의 차이를 구하는 데 씁니다. 오차가 3초를 넘으면 보정하며 초기 점검 주기는 5초입니다.
 
 ## 오류 코드 (`/user/queue/room-control`)
 
@@ -119,12 +119,14 @@ DB `watch_rooms.close_reason` 컬럼과 같은 값을 사용합니다.
     "queue": [
       {
         "id": "8f901c82-ba7f-4ce1-9475-bfa9e407c799",
-        "youtubeId": "dQw4w9WgXcQ",
         "position": 1,
-        "title": "예고편",
-        "channel": "MoPL",
-        "thumbnailUrl": "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
-        "durationSec": 120
+        "video": {
+          "youtubeVideoId": "dQw4w9WgXcQ",
+          "title": "예고편",
+          "channel": "MoPL",
+          "thumbnailUrl": "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
+          "durationSeconds": 120
+        }
       }
     ],
     "playback": {
