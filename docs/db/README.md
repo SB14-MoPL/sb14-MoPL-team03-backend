@@ -189,6 +189,8 @@ erDiagram
 - **대소문자 구분 식별자**: `playlist_items.youtube_id`, `contents.external_id`, `social_accounts.subject`는 `utf8mb4_unicode_ci`에서 대소문자만 다른 값이 중복으로 거절되는 것을 막기 위해 `utf8mb4_bin` 콜레이션을 사용합니다.
 - **시각·불리언·태그**: 시각은 `DATETIME(6)`, 불리언은 `BOOLEAN`, `contents.tags`는 `JSON`을 사용합니다.
 - **안 읽은 DM 알림 중복 방지**: MySQL에는 부분 인덱스가 없으므로 `notifications.unread_dm_conversation_id` 생성 열과 `uq_notifications_one_unread_dm` 유니크 키로 대화방당 미읽음 DM 알림을 1개로 제한합니다.
+- **알림 수준(`level`)**: 현재 모든 `kind`의 알림 수준이 `INFO`로 고정이라 `notifications` 테이블에 컬럼을 두지 않습니다. 나중에 수준을 나눌 때 컬럼을 추가합니다.
+- **DM 당사자 검증**: 스키마의 외래 키는 회원과 대화방 존재 여부만 검사하므로, 메시지 전송과 읽음 처리는 저장하기 전에 로그인한 회원이 해당 대화의 당사자인지 서버가 확인해야 합니다.
 - **시청룸 종료 사유**: `watch_rooms.close_reason`은 `HOST_CLOSED`, `HOST_TIMEOUT`, `HOST_SIGNED_OUT`, `HOST_LOCKED`, `CONTENT_DELETED` 5개 값만 허용합니다([realtime.md](../api/realtime.md)와 동일).
 - **삭제 정책**:
   - 직접 삭제한 `reviews`, `comments`는 물리 삭제합니다.
