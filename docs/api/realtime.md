@@ -56,7 +56,7 @@ sequenceDiagram
 - WebSocket(STOMP) 접속 주소는 `/ws`입니다.
 - `CONNECT` 프레임의 `Authorization` 헤더에 `Bearer <token>`을 보내고, 서버는 활성 로그인 세션으로 회원을 검증합니다.
 - `POST /api/rooms`, `POST /api/rooms/{roomId}/members` 요청에 `connectionId`를 담고, 서버는 세션과 연결 소유자를 확인합니다.
-- `connectionId`는 탭·창마다 다르게 발급됩니다.
+- `connectionId`는 탭·창마다 다르게 발급됩니다. `CONNECTED` 응답은 같은 회원의 다른 창에는 보내지 않고 `identify`를 보낸 창에만 보냅니다.
 - 방 상태를 조회한 뒤 도착한 이벤트 중 현재 `version`보다 큰 것만 순서대로 반영하며, `version > state.version + 1`이면 방 상태를 다시 조회합니다. 방 채팅은 이력 복구 대상에서 제외합니다.
 - **구독 완료 신호 (확정)**: 클라이언트가 `SUBSCRIBE` 프레임에 `receipt` 헤더를 보내면 서버가 구독 등록 후 STOMP `RECEIPT` 프레임으로 응답합니다. 프론트는 아직 쓰지 않으며, Spring 기본 심플 브로커가 `RECEIPT`를 자동으로 응답하는지는 구현 시 확인합니다.
 
@@ -154,6 +154,7 @@ DB `watch_rooms.close_reason` 컬럼과 같은 값을 사용합니다.
 - `Authorization: Bearer <token>` 헤더를 보내야 하므로 브라우저 `EventSource` 대신 `fetch` 스트림으로 읽습니다.
 - 알림(`notifications`) 이벤트의 SSE `id`는 `NotificationDto.eventId`(UUID)와 같은 값이며, 중복 제거와 `Last-Event-ID` 재연결 기준에 이 값을 씁니다.
 - 같은 `id`의 SSE 이벤트는 클라이언트에서 한 번만 처리합니다.
+- `direct-messages` 이벤트에도 다른 이벤트와 겹치지 않는 `id`를 넣습니다. 비우면 클라이언트가 바로 앞 이벤트의 `id`로 읽어 중복으로 버립니다.
 
 | 이벤트 이름 (`event`) | 데이터 (`data`) | 설명 |
 |---|---|---|

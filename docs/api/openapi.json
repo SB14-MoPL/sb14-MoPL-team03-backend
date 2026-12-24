@@ -92,7 +92,9 @@
             "schema": {
               "type": "integer",
               "format": "int32",
-              "description": "한 번에 가져올 개수"
+              "description": "한 번에 가져올 개수",
+              "minimum": 1,
+              "maximum": 100
             }
           },
           {
@@ -398,7 +400,9 @@
             "schema": {
               "type": "integer",
               "format": "int32",
-              "description": "한 번에 가져올 개수"
+              "description": "한 번에 가져올 개수",
+              "minimum": 1,
+              "maximum": 100
             }
           },
           {
@@ -1633,7 +1637,9 @@
             "schema": {
               "type": "integer",
               "format": "int32",
-              "description": "한 번에 가져올 개수"
+              "description": "한 번에 가져올 개수",
+              "minimum": 1,
+              "maximum": 100
             }
           },
           {
@@ -2113,7 +2119,9 @@
             "schema": {
               "type": "integer",
               "format": "int32",
-              "description": "한 번에 가져올 개수"
+              "description": "한 번에 가져올 개수",
+              "minimum": 1,
+              "maximum": 100
             }
           },
           {
@@ -2234,6 +2242,16 @@
           },
           "403": {
             "description": "권한 부족, 잠긴 계정 또는 CSRF 검증 실패",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "존재하지 않거나 삭제된 리소스",
             "content": {
               "application/json": {
                 "schema": {
@@ -2501,7 +2519,9 @@
             "schema": {
               "type": "integer",
               "format": "int32",
-              "description": "한 번에 가져올 개수"
+              "description": "한 번에 가져올 개수",
+              "minimum": 1,
+              "maximum": 100
             }
           },
           {
@@ -2776,7 +2796,9 @@
             "schema": {
               "type": "integer",
               "format": "int32",
-              "description": "한 번에 가져올 개수"
+              "description": "한 번에 가져올 개수",
+              "minimum": 1,
+              "maximum": 100
             }
           },
           {
@@ -2912,7 +2934,9 @@
             "schema": {
               "type": "integer",
               "format": "int32",
-              "description": "한 번에 가져올 개수"
+              "description": "한 번에 가져올 개수",
+              "minimum": 1,
+              "maximum": 100
             }
           },
           {
@@ -3370,7 +3394,9 @@
             "schema": {
               "type": "integer",
               "format": "int32",
-              "description": "한 번에 가져올 개수"
+              "description": "한 번에 가져올 개수",
+              "minimum": 1,
+              "maximum": 100
             }
           },
           {
@@ -3861,7 +3887,9 @@
             "schema": {
               "type": "integer",
               "format": "int32",
-              "description": "한 번에 가져올 개수"
+              "description": "한 번에 가져올 개수",
+              "minimum": 1,
+              "maximum": 100
             }
           },
           {
@@ -4513,7 +4541,9 @@
             "schema": {
               "type": "integer",
               "format": "int32",
-              "description": "한 번에 가져올 개수"
+              "description": "한 번에 가져올 개수",
+              "minimum": 1,
+              "maximum": 100
             }
           },
           {
@@ -4639,7 +4669,7 @@
             }
           },
           "409": {
-            "description": "이미 참여 중이거나 오래된 참여 ID·버전, 중복 영상 또는 방 상태 충돌",
+            "description": "이미 시청룸에 참여 중",
             "content": {
               "application/json": {
                 "schema": {
@@ -4770,7 +4800,7 @@
             }
           },
           "409": {
-            "description": "이미 참여 중이거나 오래된 참여 ID·버전, 중복 영상 또는 방 상태 충돌",
+            "description": "이미 시청룸에 참여 중",
             "content": {
               "application/json": {
                 "schema": {
@@ -5001,7 +5031,7 @@
             }
           },
           "409": {
-            "description": "이미 참여 중이거나 오래된 참여 ID·버전, 중복 영상 또는 방 상태 충돌",
+            "description": "이전 참여 ID",
             "content": {
               "application/json": {
                 "schema": {
@@ -5950,7 +5980,9 @@
             "schema": {
               "type": "integer",
               "format": "int32",
-              "description": "한 번에 가져올 개수"
+              "description": "한 번에 가져올 개수",
+              "minimum": 1,
+              "maximum": 100
             }
           },
           {
@@ -6317,7 +6349,9 @@
             "schema": {
               "type": "integer",
               "format": "int32",
-              "description": "한 번에 가져올 개수"
+              "description": "한 번에 가져올 개수",
+              "minimum": 1,
+              "maximum": 100
             }
           },
           {
