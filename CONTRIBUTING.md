@@ -69,11 +69,12 @@ refactor: 회원가입 검증 로직 메서드 분리 #12        ← Refactor
 
 ```text
 com.sprint.mopl
-└── global/             common · config · exception · metric · web (도메인 로직 금지)
+├── global/             common · config · exception · metric · web (도메인 로직 금지)
+└── <module>/           api · adapter/{web, listener, infra} · application · domain
 ```
 
-- 도메인 패키지 구조는 이벤트 스토밍과 ERD를 확정한 뒤 정합니다.
-- `global`은 도메인 패키지에 의존하지 않습니다. (`ArchitectureTest`가 빌드 시 검사)
+- 모듈 목록, 네이밍, 의존 방향은 [아키텍처 문서](./docs/architecture.md)를 따릅니다.
+- `global`은 도메인 패키지에 의존하지 않으며 최상위 패키지 간 순환 의존을 허용하지 않습니다. (`ArchitectureTest`가 빌드 시 검사)
 
 ## 로컬 실행 & 프론트엔드 서빙
 
@@ -85,14 +86,14 @@ cp .env.example .env
 ```
 
 - 로컬에서 `compose.yaml` 대신 외부 DB(`.env`)를 쓰려면 `--spring.docker.compose.enabled=false` 옵션으로 실행합니다.
-- Redis는 기본 구성에 없습니다. 필요한 사람이 이슈로 제안하고, 합의되면 의존성·`compose.yaml`·접속 설정·테스트 컨테이너를 함께 추가합니다.
-- 프론트엔드 1.0.5 빌드본이 `src/main/resources/static/`에 들어 있어 앱을 켜면 http://localhost:8080 에서 바로 열립니다. 새 버전이 나오면 이 폴더 내용을 통째로 교체합니다.
+- Redis는 로그인 세션·시청룸 참여와 재생·공개 채팅에 쓰기로 했고, 의존성과 compose 설정은 아직 추가하지 않았습니다.
+- `src/main/resources/static/`에는 예전 프론트엔드(1.0.5) 빌드본이 들어 있으며, 새 프론트엔드는 `SB14-MoPL/sb14-MoPL-team03-frontend`에서 관리합니다.
 
 ## 새 기능 체크리스트
 
 PR을 올리기 전에 확인합니다.
 
-- [ ] 요청·응답 DTO 이름과 필드가 [Swagger 명세](https://project.sb.sprint.learn.codeit.kr/sb/mopl/api/swagger-ui.html)와 같다
+- [ ] 요청·응답 DTO 이름과 필드가 [API 명세](./docs/api/README.md)와 같다
 - [ ] 엔티티는 `BaseEntity` 또는 `BaseSoftDeleteEntity`를 상속한다
 - [ ] 목록 조회는 `CursorRequest`·`CursorPageResponse`를 사용했다
 - [ ] 논리 삭제 대상 조회에서 `deletedAt is null` 조건을 걸었다
@@ -103,7 +104,8 @@ PR을 올리기 전에 확인합니다.
 
 - 변수·메서드: camelCase / 클래스: PascalCase / 상수: UPPER_SNAKE_CASE
 - 패키지: 소문자
-- API 응답은 Swagger 명세와 필드명·타입을 정확히 맞춥니다.
+- API 응답은 [API 명세](./docs/api/README.md)와 필드명·타입을 정확히 맞춥니다.
+- 흐름, 관계, 상태는 Mermaid로 그리고, 내용이 바뀌면 같은 PR에서 그림도 고칩니다.
 - 민감 정보(API 키, DB 비밀번호)는 환경 변수로만 다루고 커밋하지 않습니다.
 
 ## 팀 규칙

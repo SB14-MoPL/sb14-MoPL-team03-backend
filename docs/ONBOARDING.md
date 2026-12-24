@@ -16,8 +16,8 @@ JDK 25가 없으면 IntelliJ `File → Project Structure → SDK → Download JD
 ## 2. 프로젝트 받기
 
 ```bash
-git clone https://github.com/SB14-MoPL/sb14-MoPL-team03.git
-cd sb14-MoPL-team03
+git clone https://github.com/SB14-MoPL/sb14-MoPL-team03-backend.git
+cd sb14-MoPL-team03-backend
 cp .env.example .env
 ```
 
@@ -45,7 +45,7 @@ IntelliJ에서 `Open` → 폴더 선택 → **Gradle 프로젝트로 열기**. �
 
 ## 4. 작업 시작하기
 
-1. [이슈 목록](https://github.com/SB14-MoPL/sb14-MoPL-team03/issues)에서 내 이슈를 찾아 **Assignees에 나를 지정**합니다.
+1. [이슈 목록](https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/issues)에서 내 이슈를 찾아 **Assignees에 나를 지정**합니다.
 2. 최신 dev에서 브랜치를 만듭니다.
    ```bash
    git checkout dev
@@ -130,6 +130,9 @@ git push
 
 ## 참고 문서
 
+- [문서 안내](./INDEX.md)
 - [개발 규칙](../CONTRIBUTING.md)
+- [아키텍처](./architecture.md) · [DB 스키마](./db/README.md)
+- [API 명세](./api/README.md) · [실시간 규약](./api/realtime.md)
 - [요구사항](https://codeit.notion.site/2a16fd228e8d8110a676fb33f5a0c221)
-- [API 명세 (Swagger)](https://project.sb.sprint.learn.codeit.kr/sb/mopl/api/swagger-ui.html)
+- 참고 (코드잇 원본): [Swagger UI](https://project.sb.sprint.learn.codeit.kr/sb/mopl/api/swagger-ui.html)
