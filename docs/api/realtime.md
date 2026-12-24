@@ -139,6 +139,7 @@ DB `watch_rooms.close_reason` 컬럼과 같은 값을 사용합니다.
 ## SSE (`GET /api/sse`)
 
 - `Authorization: Bearer <token>` 헤더를 보내야 하므로 브라우저 `EventSource` 대신 `fetch` 스트림으로 읽습니다.
+- 알림(`notifications`) 이벤트의 SSE `id`는 `NotificationDto.eventId`(UUID)와 같은 값이며, 중복 제거와 `Last-Event-ID` 재연결 기준에 이 값을 씁니다.
 - 같은 `id`의 SSE 이벤트는 클라이언트에서 한 번만 처리합니다.
 
 | 이벤트 이름 (`event`) | 데이터 (`data`) | 설명 |
