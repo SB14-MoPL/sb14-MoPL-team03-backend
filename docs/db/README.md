@@ -26,6 +26,163 @@
 | `notifications` | 회원 알림함(대화방별 미읽음 DM 알림 1개 유지) |
 | `notification_events` | 알림 중복 처리 방지 기록(7일 뒤 배치 삭제 대상) |
 
+## ERD
+
+회원·작품·플레이리스트 영역의 테이블 관계입니다.
+
+```mermaid
+erDiagram
+    users {
+        binary16 id PK
+        varchar email UK
+        varchar name
+        varchar role
+        boolean is_locked
+    }
+    social_accounts {
+        binary16 id PK
+        binary16 user_id FK
+        varchar provider UK
+        varchar subject UK
+    }
+    temporary_passwords {
+        binary16 user_id PK,FK
+        datetime expires_at
+    }
+    follows {
+        binary16 id PK
+        binary16 follower_id FK,UK
+        binary16 followee_id FK,UK
+    }
+    contents {
+        binary16 id PK
+        bigint catalog_no UK
+        varchar source UK
+        varchar type UK
+        varchar external_id UK
+        varchar title
+        bigint rating_sum
+        bigint review_count
+        datetime deleted_at
+    }
+    reviews {
+        binary16 id PK
+        binary16 content_id FK,UK
+        binary16 author_id FK,UK
+        smallint rating
+        datetime deleted_at
+    }
+    playlists {
+        binary16 id PK
+        binary16 content_id FK
+        binary16 owner_id FK
+        varchar title
+        datetime deleted_at
+    }
+    playlist_items {
+        binary16 id PK
+        binary16 playlist_id FK,UK
+        varchar youtube_id UK
+        bigint position UK
+    }
+    subscriptions {
+        binary16 id PK
+        binary16 playlist_id FK,UK
+        binary16 user_id FK,UK
+    }
+    reactions {
+        binary16 id PK
+        binary16 playlist_id FK,UK
+        binary16 user_id FK,UK
+        varchar kind
+    }
+    comments {
+        binary16 id PK
+        binary16 playlist_id FK
+        binary16 user_id FK
+        varchar body
+    }
+
+    users ||--o{ social_accounts : "소셜 연결"
+    users ||--o| temporary_passwords : "임시 비밀번호"
+    users ||--o{ follows : "팔로워"
+    users ||--o{ follows : "팔로잉"
+    users ||--o{ reviews : "작성"
+    contents ||--o{ reviews : "리뷰"
+    contents ||--o{ playlists : "작품 목록"
+    users ||--o{ playlists : "소유"
+    playlists ||--|{ playlist_items : "영상 항목"
+    playlists ||--o{ subscriptions : "구독 대상"
+    users ||--o{ subscriptions : "구독자"
+    playlists ||--o{ reactions : "반응 대상"
+    users ||--o{ reactions : "반응자"
+    playlists ||--o{ comments : "댓글 대상"
+    users ||--o{ comments : "작성자"
+```
+
+시청룸·DM·알림 영역의 테이블 관계입니다(`users`, `contents`는 외래 키 참조 기준).
+
+```mermaid
+erDiagram
+    users {
+        binary16 id PK
+    }
+    contents {
+        binary16 id PK
+    }
+    watch_rooms {
+        binary16 id PK
+        binary16 content_id FK
+        binary16 host_id FK
+        varchar status
+        varchar close_reason
+    }
+    conversations {
+        binary16 id PK
+        binary16 user_low FK,UK
+        binary16 user_high FK,UK
+        datetime last_message_at
+    }
+    direct_messages {
+        binary16 id PK
+        binary16 conversation_id FK,UK
+        binary16 sender_id FK
+        bigint seq UK
+    }
+    conversation_reads {
+        binary16 conversation_id PK,FK
+        binary16 user_id PK,FK
+        binary16 last_read_id FK
+        datetime read_at
+    }
+    notifications {
+        binary16 id PK
+        binary16 receiver_id FK,UK
+        binary16 event_id UK
+        binary16 conversation_id FK
+        varchar kind
+        datetime read_at
+        binary16 unread_dm_conversation_id UK
+    }
+    notification_events {
+        binary16 receiver_id PK,FK
+        binary16 event_id PK
+    }
+
+    contents ||--o{ watch_rooms : "작품 시청룸"
+    users ||--o{ watch_rooms : "방장"
+    users ||--o{ conversations : "참여자 low"
+    users ||--o{ conversations : "참여자 high"
+    conversations ||--o{ direct_messages : "대화 메시지"
+    users ||--o{ direct_messages : "발신자"
+    conversations ||--o{ conversation_reads : "읽음 대상"
+    users ||--o{ conversation_reads : "읽은 회원"
+    direct_messages |o--o{ conversation_reads : "마지막 읽은 메시지"
+    users ||--o{ notifications : "수신자"
+    conversations |o--o{ notifications : "DM 대화방"
+    users ||--o{ notification_events : "중복 방지 대상"
+```
+
 ## 주요 규칙
 
 - **기본 키**: 모든 `id`는 애플리케이션에서 UUIDv7로 생성해 `BINARY(16)`으로 저장합니다. 지금 `BaseEntity`는 `GenerationType.UUID`라 v7이 아니며, 엔티티를 만들기 전에 바꿔야 합니다.
