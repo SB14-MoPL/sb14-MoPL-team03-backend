@@ -29,6 +29,39 @@
 
 ### 의존 방향
 
+모듈 간 경계(`api`·`api/event`만 참조)와 `global` 비의존 규칙입니다.
+
+```mermaid
+flowchart TB
+    subgraph Modules["도메인 모듈 9개"]
+        direction LR
+        user["user"]
+        auth["auth"]
+        content["content"]
+        review["review"]
+        playlist["playlist"]
+        watch["watch"]
+        follow["follow"]
+        dm["dm"]
+        notification["notification"]
+    end
+
+    Caller["다른 도메인 모듈"] -->|"api · api/event만 참조"| Target["대상 모듈의 api / api/event"]
+    Modules -->|"공통 기반 사용"| Global["global (도메인 패키지 의존 금지)"]
+```
+
+모듈 내부 계층의 의존 방향입니다.
+
+```mermaid
+flowchart LR
+    Web["adapter/web"] --> App["application"]
+    Listener["adapter/listener"] --> App
+    Infra["adapter/infra"] --> App
+    App --> Domain["domain"]
+    App --> Api["api · api/event"]
+    Infra -.->|"~View 반환"| AppDto["application/dto"]
+```
+
 - 모듈 내부: `adapter` → `application` → `domain` (`adapter/infra`는 `application/dto`의 `~View`를 반환할 수 있습니다.)
 - 모듈 간: 다른 모듈은 대상 모듈의 `api`와 `api/event`만 참조합니다.
 - `global`: 도메인 패키지에 의존하지 않으며, 최상위 패키지 간 순환 의존을 허용하지 않습니다(`ArchitectureTest`로 검증).
