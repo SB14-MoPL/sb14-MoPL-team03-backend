@@ -105,6 +105,7 @@ PR을 올리기 전에 확인합니다.
 - 변수·메서드: camelCase / 클래스: PascalCase / 상수: UPPER_SNAKE_CASE
 - 패키지: 소문자
 - API 응답은 [API 명세](./docs/api/README.md)와 필드명·타입을 정확히 맞춥니다.
+- 흐름, 관계, 상태는 Mermaid로 그리고, 내용이 바뀌면 같은 PR에서 그림도 고칩니다.
 - 민감 정보(API 키, DB 비밀번호)는 환경 변수로만 다루고 커밋하지 않습니다.
 
 ## 팀 규칙
