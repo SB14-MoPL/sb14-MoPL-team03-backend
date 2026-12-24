@@ -130,6 +130,9 @@ git push
 
 ## 참고 문서
 
+- [문서 안내](./INDEX.md)
 - [개발 규칙](../CONTRIBUTING.md)
+- [아키텍처](./architecture.md) · [DB 스키마](./db/README.md)
+- [API 명세](./api/README.md) · [실시간 규약](./api/realtime.md)
 - [요구사항](https://codeit.notion.site/2a16fd228e8d8110a676fb33f5a0c221)
-- [API 명세 (Swagger)](https://project.sb.sprint.learn.codeit.kr/sb/mopl/api/swagger-ui.html)
+- 참고 (코드잇 원본): [Swagger UI](https://project.sb.sprint.learn.codeit.kr/sb/mopl/api/swagger-ui.html)
