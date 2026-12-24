@@ -33,21 +33,20 @@
 
 ```mermaid
 flowchart TB
-    subgraph Modules["도메인 모듈 9개"]
-        direction LR
-        user["user"]
-        auth["auth"]
-        content["content"]
-        review["review"]
-        playlist["playlist"]
-        watch["watch"]
-        follow["follow"]
-        dm["dm"]
-        notification["notification"]
+    subgraph ModA["모듈 A"]
+        A["내부 코드"]
     end
 
-    Caller["다른 도메인 모듈"] -->|"api · api/event만 참조"| Target["대상 모듈의 api / api/event"]
-    Modules -->|"공통 기반 사용"| Global["global (도메인 패키지 의존 금지)"]
+    subgraph ModB["모듈 B"]
+        B_API["api · api/event"]
+        B_INT["내부 (application, domain, adapter)"]
+    end
+
+    A -->|"참조 가능"| B_API
+    A -.->|"참조 금지"| B_INT
+
+    ModA -->|"공통 기반 사용"| Global["global (도메인 패키지 의존 금지)"]
+    ModB -->|"공통 기반 사용"| Global
 ```
 
 모듈 내부 계층의 의존 방향입니다.
