@@ -16,8 +16,8 @@ JDK 25가 없으면 IntelliJ `File → Project Structure → SDK → Download JD
 ## 2. 프로젝트 받기
 
 ```bash
-git clone https://github.com/SB14-MoPL/sb14-MoPL-team03.git
-cd sb14-MoPL-team03
+git clone https://github.com/SB14-MoPL/sb14-MoPL-team03-backend.git
+cd sb14-MoPL-team03-backend
 cp .env.example .env
 ```
 
@@ -45,7 +45,7 @@ IntelliJ에서 `Open` → 폴더 선택 → **Gradle 프로젝트로 열기**. �
 
 ## 4. 작업 시작하기
 
-1. [이슈 목록](https://github.com/SB14-MoPL/sb14-MoPL-team03/issues)에서 내 이슈를 찾아 **Assignees에 나를 지정**합니다.
+1. [이슈 목록](https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/issues)에서 내 이슈를 찾아 **Assignees에 나를 지정**합니다.
 2. 최신 dev에서 브랜치를 만듭니다.
    ```bash
    git checkout dev

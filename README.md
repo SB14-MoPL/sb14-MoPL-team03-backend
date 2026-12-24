@@ -1,6 +1,6 @@
 # MoPL (모두의 플리)
 
-![Coverage](https://raw.githubusercontent.com/SB14-MoPL/sb14-MoPL-team03/coverage-badge/coverage.svg)
+![Coverage](https://raw.githubusercontent.com/SB14-MoPL/sb14-MoPL-team03-backend/coverage-badge/coverage.svg)
 
 영화·드라마·스포츠 등 다양한 콘텐츠를 큐레이팅하고 공유하며, 실시간 같이 보기·채팅·DM·알림을 제공하는 소셜 플랫폼 백엔드입니다.
 
