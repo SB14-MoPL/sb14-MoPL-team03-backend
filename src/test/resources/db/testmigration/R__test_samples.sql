@@ -10,10 +10,3 @@ CREATE TABLE IF NOT EXISTS updatable_sample (
     created_at DATETIME(6) NOT NULL,
     updated_at DATETIME(6) NOT NULL
 );
-
-CREATE TABLE IF NOT EXISTS soft_delete_sample (
-    id BINARY(16) NOT NULL PRIMARY KEY,
-    created_at DATETIME(6) NOT NULL,
-    updated_at DATETIME(6) NOT NULL,
-    deleted_at DATETIME(6)
-);

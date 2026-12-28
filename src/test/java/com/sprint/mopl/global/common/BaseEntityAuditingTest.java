@@ -32,9 +32,6 @@ class BaseEntityAuditingTest {
         }
     }
 
-    @Entity(name = "soft_delete_sample")
-    static class SoftDeleteSample extends BaseSoftDeleteEntity {}
-
     @Autowired
     EntityManager em;
 

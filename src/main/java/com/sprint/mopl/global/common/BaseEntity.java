@@ -16,8 +16,8 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 /**
  * 모든 엔티티의 공통 부모. UUIDv7 식별자와 생성 시각을 자동으로 관리한다.
  *
- * <p>저장한 뒤 수정 시각을 기록할 필요가 없는 테이블이 직접 상속한다. 수정 시각이 필요하면 {@link BaseUpdatableEntity}, 논리
- * 삭제까지 필요하면 {@link BaseSoftDeleteEntity}를 상속한다.
+ * <p>저장한 뒤 수정 시각을 기록할 필요가 없는 테이블이 직접 상속한다. 수정 시각이 필요하면 {@link BaseUpdatableEntity}를
+ * 상속한다.
  *
  * <pre>{@code
  * @Entity

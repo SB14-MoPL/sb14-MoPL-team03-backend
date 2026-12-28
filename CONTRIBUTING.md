@@ -101,7 +101,7 @@ cp .env.example .env
 PR을 올리기 전에 확인합니다.
 
 - [ ] 요청·응답 DTO 이름과 필드가 [Swagger 명세](https://project.sb.sprint.learn.codeit.kr/sb/mopl/api/swagger-ui.html)와 같다
-- [ ] 엔티티는 용도에 맞는 부모를 상속한다: 수정 시각 불필요 `BaseEntity`, 수정 시각 필요 `BaseUpdatableEntity`, 논리 삭제 `BaseSoftDeleteEntity`
+- [ ] 엔티티는 용도에 맞는 부모를 상속한다: 수정 시각 불필요 `BaseEntity`, 수정 시각 필요 `BaseUpdatableEntity`. 논리 삭제가 필요하면 엔티티에 `deletedAt`을 직접 둔다
 - [ ] 목록 조회는 `CursorRequest`·`CursorPageResponse`를 사용했다
 - [ ] 논리 삭제 대상 조회에서 `deletedAt is null` 조건을 걸었다
 - [ ] 테스트를 Red → Green → Refactor 커밋으로 남겼다
