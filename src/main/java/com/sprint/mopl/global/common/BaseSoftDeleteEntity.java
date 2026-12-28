@@ -7,7 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
- * 논리 삭제를 지원하는 엔티티의 공통 부모.
+ * 논리 삭제를 지원하는 엔티티의 공통 부모. 생성·수정 시각도 함께 관리한다.
  *
  * <p>논리 삭제는 행을 지우지 않고 {@code deletedAt}에 삭제 시각을 기록한다. 조회 시 논리 삭제된 데이터를 제외하는 조건은 각
  * Repository(쿼리)에서 {@code deletedAt is null}로 직접 건다.
@@ -23,7 +23,7 @@ import lombok.NoArgsConstructor;
 @Getter
 @MappedSuperclass
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public abstract class BaseSoftDeleteEntity extends BaseEntity {
+public abstract class BaseSoftDeleteEntity extends BaseUpdatableEntity {
 
     private Instant deletedAt;
 
