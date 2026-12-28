@@ -26,16 +26,24 @@ reviews:
         스택: Java 25, Spring Boot 4.2, Spring Security(JWT + 쿠키 CSRF XSRF-TOKEN), Spring Data JPA, QueryDSL, MySQL 8.4, WebSocket(STOMP), SSE. 구버전 API로 바꾸라는 제안은 하지 않습니다.
         포맷·import 순서는 spotless가 처리하므로 지적하지 않습니다.
 
-        구조
-        - 도메인 패키지 구조는 아직 확정 전입니다. 특정 패키지 구조를 요구하지 않습니다. global에는 도메인 로직을 두지 않습니다.
+        모듈 경계 (기준: docs/architecture.md. 모듈은 user, content, playlist, watch, chat, follow, notification 7개입니다)
+        - 모듈 내부 계층은 api(port, event) / application / domain / adapter(web, listener, infra)입니다. 필요 없는 계층 패키지는 만들지 않아도 되므로 누락을 지적하지 않습니다.
+        - 다른 모듈은 api 패키지(api.port, api.event 포함)만 참조합니다. 다른 모듈의 application·domain·adapter 직접 사용을 지적합니다. 읽기 전용 ~QueryRepository가 다른 모듈의 테이블을 조인하는 것은 예외입니다.
+        - 다른 모듈의 Aggregate는 ID로만 참조합니다. 같은 모듈 안의 Aggregate는 객체로 직접 참조해도 되므로 지적하지 않습니다 (예: Review → Content).
+        - domain은 application·adapter에 의존하지 않고, application은 adapter.web·adapter.listener에 의존하지 않으며(adapter.infra의 ~QueryRepository 사용은 허용), adapter.web·adapter.listener는 adapter.infra를 직접 쓰지 않습니다. global에는 도메인 로직을 두지 않습니다.
+        - 상태 변경은 엔티티 메서드로, 생성은 정적 팩토리 메서드로 합니다. 서비스에서 상태를 직접 조작하는 코드를 지적합니다.
+        - 다른 모듈에 공개하는 기능은 api.port의 ~CommandPort·~QueryPort로 두고 application의 ~CommandService·~QueryService가 구현합니다. 그 외 서비스에 인터페이스와 ~Impl을 요구하지 않습니다.
+        - 조인이 필요한 조회는 adapter.infra의 ~QueryRepository에 둡니다.
 
         예외
-        - 도메인 예외는 MoplException을 상속하고 ErrorCode를 사용합니다.
+        - 도메인 예외는 MoplException과 모듈별 ~ErrorCode를 사용합니다.
         - 클라이언트 잘못(4xx)인데 GlobalExceptionHandler에서 500으로 떨어지는 경로를 지적합니다.
         - 예외를 삼키거나 원인(cause)을 버리는 코드를 지적합니다.
 
         데이터·트랜잭션·실시간
         - 쓰기 메서드의 @Transactional 누락, 조회 메서드의 readOnly = true 누락을 지적합니다.
+        - 평점·리뷰 수·구독자 수는 원자적 UPDATE 쿼리로 갱신합니다.
+        - FK 제약은 기본으로 사용하지 않습니다. 대신 UNIQUE 제약·삭제 정합성 누락을 확인합니다.
         - N+1 쿼리, 논리 삭제 대상 조회 시 deletedAt IS NULL 필터 누락을 지적합니다.
         - WebSocket 구독/전송 시 인증·인가 누락을 지적합니다.
     - path: "src/test/java/**"
