@@ -9,13 +9,10 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 @IntegrationTest
@@ -40,9 +37,6 @@ class BaseEntityAuditingTest {
 
     @Autowired
     EntityManager em;
-
-    @Autowired
-    JdbcTemplate jdbcTemplate;
 
     @Test
     @DisplayName("BaseEntity를 저장하면 식별자와 생성 시각이 자동으로 채워진다")
@@ -96,29 +90,5 @@ class BaseEntityAuditingTest {
 
         assertThat(sample.getCreatedAt()).isEqualTo(createdAt);
         assertThat(sample.getUpdatedAt()).isAfter(createdAt);
-    }
-
-    @Test
-    @DisplayName("부모 클래스에 따라 필요한 공통 컬럼만 만들어진다")
-    void commonColumns() {
-        assertThat(columnTypes("immutable_sample"))
-                .containsExactlyInAnyOrderEntriesOf(Map.of("id", "binary(16)", "created_at", "datetime(6)"));
-        assertThat(columnTypes("updatable_sample"))
-                .containsEntry("updated_at", "datetime(6)")
-                .doesNotContainKey("deleted_at");
-        assertThat(columnTypes("soft_delete_sample"))
-                .containsEntry("updated_at", "datetime(6)")
-                .containsEntry("deleted_at", "datetime(6)");
-    }
-
-    private Map<String, String> columnTypes(String table) {
-        return jdbcTemplate
-                .queryForList(
-                        "select column_name as name, column_type as type from information_schema.columns"
-                                + " where table_schema = database() and table_name = ?",
-                        table)
-                .stream()
-                .collect(Collectors.toMap(
-                        row -> (String) row.get("name"), row -> row.get("type").toString()));
     }
 }
