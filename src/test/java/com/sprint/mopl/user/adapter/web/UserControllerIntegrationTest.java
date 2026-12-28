@@ -3,6 +3,7 @@ package com.sprint.mopl.user.adapter.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -106,7 +107,9 @@ class UserControllerIntegrationTest {
         String body = """
                 {"name": "%s", "email": "%s", "password": "%s"}
                 """.formatted(name, email, password);
-        return mockMvc.perform(
-                post("/api/users").contentType(MediaType.APPLICATION_JSON).content(body));
+        return mockMvc.perform(post("/api/users")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
     }
 }
