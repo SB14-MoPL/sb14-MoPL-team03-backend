@@ -15,8 +15,9 @@ public class PasswordValidator implements ConstraintValidator<ValidPassword, Str
         if (value == null) {
             return true;
         }
-        return value.length() >= MIN_LENGTH
-                && value.length() <= MAX_LENGTH
+        int length = value.codePointCount(0, value.length()); // 이모지도 1자로 셈
+        return length >= MIN_LENGTH
+                && length <= MAX_LENGTH
                 && value.getBytes(StandardCharsets.UTF_8).length <= MAX_BYTES;
     }
 }

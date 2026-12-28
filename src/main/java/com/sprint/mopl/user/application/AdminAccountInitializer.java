@@ -38,8 +38,11 @@ public class AdminAccountInitializer implements ApplicationRunner {
             userRepository.saveAndFlush(User.createAdmin(adminProperties.email(), ADMIN_NAME, passwordHash));
             log.info("관리자 계정을 만들었습니다.");
         } catch (DataIntegrityViolationException e) {
-            // 다른 서버가 먼저 만든 경우
-            log.warn("이미 있는 이메일이라 관리자 계정을 만들지 않습니다.");
+            // 다른 서버가 먼저 만든 경우만 넘어감
+            if (!userRepository.existsByRole(UserRole.ADMIN)) {
+                throw e;
+            }
+            log.info("다른 서버가 관리자 계정을 먼저 만들었습니다.");
         }
     }
 }

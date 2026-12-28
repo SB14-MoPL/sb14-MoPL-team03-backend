@@ -31,7 +31,7 @@ class AdminAccountInitializerTest {
     @Test
     @DisplayName("다른 서버가 먼저 관리자를 만들어도 서버가 멈추지 않는다")
     void ignoreDuplicatedAdmin() {
-        given(userRepository.existsByRole(UserRole.ADMIN)).willReturn(false);
+        given(userRepository.existsByRole(UserRole.ADMIN)).willReturn(false, true);
         given(passwordEncoder.encode("password1")).willReturn("hash");
         given(userRepository.saveAndFlush(any(User.class))).willThrow(new DataIntegrityViolationException("duplicate"));
         AdminAccountInitializer initializer = new AdminAccountInitializer(userRepository, passwordEncoder, PROPERTIES);

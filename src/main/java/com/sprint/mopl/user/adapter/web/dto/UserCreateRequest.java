@@ -4,10 +4,13 @@ import com.sprint.mopl.user.adapter.web.dto.validation.ValidPassword;
 import com.sprint.mopl.user.application.command.CreateUserCommand;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record UserCreateRequest(
-        @NotBlank(message = "이름을 입력해 주세요.") @Size(min = 2, max = 20, message = "이름은 2~20자로 입력해 주세요.")
+        @NotBlank(message = "이름을 입력해 주세요.")
+        // 이모지도 1자로 셈
+        @Pattern(regexp = "(?s).{2,20}", message = "이름은 2~20자로 입력해 주세요.")
         String name,
 
         @NotBlank(message = "이메일을 입력해 주세요.")

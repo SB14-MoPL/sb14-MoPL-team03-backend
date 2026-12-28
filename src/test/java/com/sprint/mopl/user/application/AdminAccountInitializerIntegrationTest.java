@@ -1,6 +1,7 @@
 package com.sprint.mopl.user.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.sprint.mopl.support.IntegrationTest;
 import com.sprint.mopl.user.domain.User;
@@ -10,9 +11,13 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.DefaultApplicationArguments;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @IntegrationTest
@@ -58,12 +63,36 @@ class AdminAccountInitializerIntegrationTest {
         assertThat(admin.getPasswordHash()).isEqualTo(passwordHash);
     }
 
-    @Test
-    @DisplayName("계정 정보가 비어 있으면 만들지 않는다")
-    void skipWhenPropertiesEmpty() {
-        start("", "");
+    @ParameterizedTest(name = "이메일 [{0}], 비밀번호 [{1}]")
+    @CsvSource(
+            nullValues = "null",
+            value = {
+                "'', ''",
+                "null, password1",
+                "'', password1",
+                "' ', password1",
+                "admin@example.com, null",
+                "admin@example.com, ''",
+                "admin@example.com, ' '"
+            })
+    @DisplayName("계정 정보가 하나라도 비어 있으면 만들지 않는다")
+    void skipWhenPropertiesEmpty(String email, String password) {
+        start(email, password);
 
         assertThat(userRepository.count()).isZero();
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED) // 실제 서버처럼 트랜잭션 없이
+    @DisplayName("일반 회원이 이미 쓰는 이메일이면 예외가 발생한다")
+    void failWhenEmailUsedByUser() {
+        userRepository.saveAndFlush(User.create("admin@example.com", "모플", "hash"));
+        try {
+            assertThatThrownBy(() -> start("admin@example.com", "password1"))
+                    .isInstanceOf(DataIntegrityViolationException.class);
+        } finally {
+            userRepository.deleteAll();
+        }
     }
 
     private void start(String email, String password) {
