@@ -2,7 +2,7 @@
 
 - [schema.sql](./schema.sql): MySQL 8.4(InnoDB, `utf8mb4`) 기준 테이블·제약·인덱스 정의
 
-> **참고용 문서**: 이 스키마는 설계 기준을 공유하기 위한 참고용입니다. Flyway·Liquibase 같은 마이그레이션 도구는 아직 정하지 않았습니다.
+> **참고용 문서**: 이 스키마는 설계 기준을 공유하기 위한 참고용이며, 실제 테이블은 Flyway로 관리합니다. 스키마를 바꿀 때는 이미 실행된 파일을 고치지 않고 `src/main/resources/db/migration`에 새 번호의 SQL 파일을 추가합니다.
 
 ## 테이블 목록 (17개)
 
@@ -28,7 +28,7 @@
 
 ## ERD
 
-회원·작품·플레이리스트 영역의 테이블 관계입니다.
+회원·작품·플레이리스트 영역의 테이블 관계입니다(DB 외래 키 제약은 두지 않으며, `FK` 표시는 논리적 참조 관계입니다).
 
 ```mermaid
 erDiagram
@@ -120,7 +120,7 @@ erDiagram
     users ||--o{ comments : "작성자"
 ```
 
-시청룸·DM·알림 영역의 테이블 관계입니다(`users`, `contents`는 외래 키 참조 기준).
+시청룸·DM·알림 영역의 테이블 관계입니다(`users`, `contents`는 논리적 참조 기준이며, DB 외래 키 제약 없이 코드에서 존재와 삭제 정합성을 확인합니다).
 
 ```mermaid
 erDiagram
@@ -185,14 +185,14 @@ erDiagram
 
 ## 주요 규칙
 
-- **기본 키**: 모든 `id`는 애플리케이션에서 UUIDv7로 생성해 `BINARY(16)`으로 저장합니다. 지금 `BaseEntity`는 `GenerationType.UUID`라 v7이 아니며, 엔티티를 만들기 전에 바꿔야 합니다.
+- **기본 키 및 공통 부모**: 모든 `id`는 `BaseEntity`의 `@UuidGenerator(style = UuidGenerator.Style.VERSION_7)`로 애플리케이션에서 UUIDv7을 생성해 `BINARY(16)`으로 저장합니다. 엔티티는 용도에 따라 `BaseEntity`(`id`, `created_at`), `BaseUpdatableEntity`(`updated_at` 추가), `BaseSoftDeleteEntity`(`deleted_at` 추가)를 상속합니다.
 - **대소문자 구분 식별자**: `playlist_items.youtube_id`, `contents.external_id`, `social_accounts.subject`는 `utf8mb4_unicode_ci`에서 대소문자만 다른 값이 중복으로 거절되는 것을 막기 위해 `utf8mb4_bin` 콜레이션을 사용합니다.
 - **시각·불리언·태그**: 시각은 `DATETIME(6)`, 불리언은 `BOOLEAN`, `contents.tags`는 `JSON`을 사용합니다.
 - **태그 검색**: 검색은 영문 대소문자를 구분하지 않습니다. `contents.tags`는 `JSON`이라 `LIKE`나 `JSON_SEARCH`로 바로 찾으면 대소문자를 구분하므로(MySQL 8.4에서 확인), 비교할 때 구분하지 않도록 처리해야 합니다.
 - **안 읽은 DM 알림 중복 방지**: MySQL에는 부분 인덱스가 없으므로 `notifications.unread_dm_conversation_id` 생성 열과 `uq_notifications_one_unread_dm` 유니크 키로 대화방당 미읽음 DM 알림을 1개로 제한합니다.
 - **알림 수준(`level`)**: 현재 모든 `kind`의 알림 수준이 `INFO`로 고정이라 `notifications` 테이블에 컬럼을 두지 않습니다. 나중에 수준을 나눌 때 컬럼을 추가합니다.
-- **DM 당사자 검증**: 스키마의 외래 키는 회원과 대화방 존재 여부만 검사하므로, 메시지 전송과 읽음 처리는 저장하기 전에 로그인한 회원이 해당 대화의 당사자인지 서버가 확인해야 합니다.
+- **DM 당사자 검증**: 외래 키 제약을 두지 않으므로, 메시지 전송과 읽음 처리는 저장하기 전에 회원·대화방 존재 여부와 로그인한 회원이 해당 대화의 당사자인지를 서버 코드에서 확인해야 합니다.
 - **시청룸 종료 사유**: `watch_rooms.close_reason`은 `HOST_CLOSED`, `HOST_TIMEOUT`, `HOST_SIGNED_OUT`, `HOST_LOCKED`, `CONTENT_DELETED` 5개 값만 허용합니다([realtime.md](../api/realtime.md)와 동일).
 - **삭제 정책**:
   - 직접 삭제한 `reviews`, `comments`는 물리 삭제합니다.
-  - `contents`, `playlists`는 `deleted_at`으로 논리 삭제합니다(작품 삭제 시 리뷰·플레이리스트를 함께 숨기며, 외래 키는 기본 `RESTRICT` 동작을 유지합니다).
+  - `contents`, `playlists`는 `deleted_at`으로 논리 삭제합니다(외래 키 제약은 두지 않으며, 참조 대상의 존재와 작품 삭제 시 리뷰·플레이리스트·시청룸 연계 처리 등 삭제 정합성은 코드에서 확인합니다).

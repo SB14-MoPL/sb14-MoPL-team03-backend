@@ -130,6 +130,7 @@ flowchart LR
 
 - 모듈 내부: `adapter` → `application` → `domain` (`adapter/infra`는 `application/dto`의 `~View`를 반환할 수 있습니다.)
 - 모듈 간: 다른 모듈은 대상 모듈의 `api`, `api/port`, `api/event`만 참조합니다.
+- 외래 키 미사용: DB 외래 키 제약은 두지 않으며, 참조 대상의 존재와 삭제 정합성은 애플리케이션 코드에서 확인합니다.
 - 작품 삭제 처리: 작품을 삭제하면 `Content` 엔티티가 `ContentDeletedEvent`를 발행하고 `playlist`와 `watch`가 `adapter/listener/`에서 받아 처리합니다. 리뷰는 같은 `content` 모듈 안에 있어 직접 숨기며, 이를 통해 `content`가 `playlist`와 `watch`를 참조하지 않아 모듈 간 순환 의존이 생기지 않습니다.
 - `global`: 도메인 패키지에 의존하지 않으며, 최상위 패키지 간 순환 의존을 허용하지 않습니다(`ArchitectureTest`로 검증).
 
@@ -220,4 +221,3 @@ src/main/java/com/sprint/mopl/
 
 - **애그리거트 간 참조 방식**: 다른 애그리거트를 ID로 참조할지, 애그리거트 루트 객체로 직접 참조할지는 아직 정하지 않았습니다(멘토는 직접 참조 선호).
 - **조회용 조인의 순환 검사 제외 여부**: 읽기 전용 조회(`~QueryRepository`)에서 다른 모듈 테이블을 조인할 때 패키지 순환 검사 대상에서 뺄지는 아직 정하지 않았습니다.
-- **모듈 간 외래 키 제약 유지 여부**: 모듈 경계 사이의 테이블에 외래 키(`FK`) 제약을 둘지 뺄지는 아직 정하지 않았습니다.

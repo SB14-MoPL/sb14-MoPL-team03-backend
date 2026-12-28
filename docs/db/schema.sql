@@ -1,5 +1,7 @@
--- MySQL 8.4 (InnoDB, utf8mb4) · 설계 참고용 스키마
+-- MySQL 8.4 (InnoDB, utf8mb4) · 설계 참고용 스키마 (실제 테이블은 Flyway의 V1__init_schema.sql부터 관리)
 -- UUID(id)는 애플리케이션에서 UUIDv7로 생성해 BINARY(16)으로 저장한다.
+-- 외래 키는 쓰지 않는다. 참조 대상의 존재와 삭제 정합성은 애플리케이션 코드에서 검증한다.
+-- 외래 키가 자동으로 만들던 인덱스 중 다른 인덱스로 대신할 수 없는 것은 idx_로 직접 만든다.
 
 -- 회원 · UQ email · 소셜 계정은 password_hash NULL 허용
 CREATE TABLE users (
@@ -26,7 +28,7 @@ CREATE TABLE social_accounts (
     subject VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
     created_at DATETIME(6) NOT NULL,
     UNIQUE KEY uq_social_accounts_provider_subject (provider, subject),
-    CONSTRAINT fk_social_accounts_user FOREIGN KEY (user_id) REFERENCES users (id),
+    KEY idx_social_accounts_user (user_id),
     CHECK (provider IN ('GOOGLE', 'KAKAO'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -36,7 +38,6 @@ CREATE TABLE temporary_passwords (
     password_hash TEXT NOT NULL,
     issued_at DATETIME(6) NOT NULL,
     expires_at DATETIME(6) NOT NULL,
-    CONSTRAINT fk_temporary_passwords_user FOREIGN KEY (user_id) REFERENCES users (id),
     CHECK (expires_at = issued_at + INTERVAL 3 MINUTE)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -48,8 +49,6 @@ CREATE TABLE follows (
     created_at DATETIME(6) NOT NULL,
     UNIQUE KEY uq_follows_pair (follower_id, followee_id),
     KEY idx_follows_followee (followee_id),
-    CONSTRAINT fk_follows_follower FOREIGN KEY (follower_id) REFERENCES users (id),
-    CONSTRAINT fk_follows_followee FOREIGN KEY (followee_id) REFERENCES users (id),
     CHECK (follower_id <> followee_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -90,8 +89,7 @@ CREATE TABLE reviews (
     deleted_at DATETIME(6),
     UNIQUE KEY uq_reviews_content_author (content_id, author_id),
     KEY idx_reviews_content_created (content_id, created_at DESC, id),
-    CONSTRAINT fk_reviews_content FOREIGN KEY (content_id) REFERENCES contents (id),
-    CONSTRAINT fk_reviews_author FOREIGN KEY (author_id) REFERENCES users (id),
+    KEY idx_reviews_author (author_id),
     CHECK (rating BETWEEN 1 AND 5),
     CHECK (CHAR_LENGTH(TRIM(body)) > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -108,8 +106,6 @@ CREATE TABLE playlists (
     deleted_at DATETIME(6),
     KEY idx_playlists_content_created (content_id, created_at DESC, id),
     KEY idx_playlists_owner_created (owner_id, created_at DESC, id),
-    CONSTRAINT fk_playlists_content FOREIGN KEY (content_id) REFERENCES contents (id),
-    CONSTRAINT fk_playlists_owner FOREIGN KEY (owner_id) REFERENCES users (id),
     CHECK (CHAR_LENGTH(TRIM(title)) > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -126,7 +122,6 @@ CREATE TABLE playlist_items (
     added_at DATETIME(6) NOT NULL,
     UNIQUE KEY uq_playlist_items_youtube (playlist_id, youtube_id),
     UNIQUE KEY uq_playlist_items_position (playlist_id, position),
-    CONSTRAINT fk_playlist_items_playlist FOREIGN KEY (playlist_id) REFERENCES playlists (id),
     CHECK (position > 0 AND duration_sec >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -137,9 +132,7 @@ CREATE TABLE subscriptions (
     user_id BINARY(16) NOT NULL,
     created_at DATETIME(6) NOT NULL,
     UNIQUE KEY uq_subscriptions_playlist_user (playlist_id, user_id),
-    KEY idx_subscriptions_user (user_id),
-    CONSTRAINT fk_subscriptions_playlist FOREIGN KEY (playlist_id) REFERENCES playlists (id),
-    CONSTRAINT fk_subscriptions_user FOREIGN KEY (user_id) REFERENCES users (id)
+    KEY idx_subscriptions_user (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 반응 · UQ playlist + user · 반응 하나
@@ -151,8 +144,7 @@ CREATE TABLE reactions (
     kind VARCHAR(10) NOT NULL,
     updated_at DATETIME(6) NOT NULL,
     UNIQUE KEY uq_reactions_playlist_user (playlist_id, user_id),
-    CONSTRAINT fk_reactions_playlist FOREIGN KEY (playlist_id) REFERENCES playlists (id),
-    CONSTRAINT fk_reactions_user FOREIGN KEY (user_id) REFERENCES users (id),
+    KEY idx_reactions_user (user_id),
     CHECK (kind IN ('LIKE', 'DISLIKE'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -165,8 +157,7 @@ CREATE TABLE comments (
     body VARCHAR(500) NOT NULL,
     updated_at DATETIME(6) NOT NULL,
     KEY idx_comments_playlist_created (playlist_id, created_at DESC, id),
-    CONSTRAINT fk_comments_playlist FOREIGN KEY (playlist_id) REFERENCES playlists (id),
-    CONSTRAINT fk_comments_user FOREIGN KEY (user_id) REFERENCES users (id),
+    KEY idx_comments_user (user_id),
     CHECK (CHAR_LENGTH(TRIM(body)) > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -181,8 +172,7 @@ CREATE TABLE watch_rooms (
     closed_at DATETIME(6),
     close_reason VARCHAR(30),
     KEY idx_watch_rooms_content_created (content_id, created_at DESC, id),
-    CONSTRAINT fk_watch_rooms_content FOREIGN KEY (content_id) REFERENCES contents (id),
-    CONSTRAINT fk_watch_rooms_host FOREIGN KEY (host_id) REFERENCES users (id),
+    KEY idx_watch_rooms_host (host_id),
     CHECK (status IN ('OPEN', 'CLOSED')),
     CHECK (close_reason IN ('HOST_CLOSED', 'HOST_TIMEOUT', 'HOST_SIGNED_OUT', 'HOST_LOCKED', 'CONTENT_DELETED')),
     CHECK (
@@ -199,8 +189,7 @@ CREATE TABLE conversations (
     last_message_at DATETIME(6),
     created_at DATETIME(6) NOT NULL,
     UNIQUE KEY uq_conversations_users (user_low, user_high),
-    CONSTRAINT fk_conversations_user_low FOREIGN KEY (user_low) REFERENCES users (id),
-    CONSTRAINT fk_conversations_user_high FOREIGN KEY (user_high) REFERENCES users (id),
+    KEY idx_conversations_user_high (user_high),
     CHECK (user_low < user_high)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -215,8 +204,7 @@ CREATE TABLE direct_messages (
     UNIQUE KEY uq_direct_messages_seq (seq),
     UNIQUE KEY uq_direct_messages_conversation_id (conversation_id, id),
     KEY idx_direct_messages_thread (conversation_id, seq DESC),
-    CONSTRAINT fk_direct_messages_conversation FOREIGN KEY (conversation_id) REFERENCES conversations (id),
-    CONSTRAINT fk_direct_messages_sender FOREIGN KEY (sender_id) REFERENCES users (id),
+    KEY idx_direct_messages_sender (sender_id),
     CHECK (CHAR_LENGTH(TRIM(body)) > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -227,10 +215,7 @@ CREATE TABLE conversation_reads (
     last_read_id BINARY(16),
     read_at DATETIME(6),
     PRIMARY KEY (conversation_id, user_id),
-    CONSTRAINT fk_conversation_reads_conversation FOREIGN KEY (conversation_id) REFERENCES conversations (id),
-    CONSTRAINT fk_conversation_reads_user FOREIGN KEY (user_id) REFERENCES users (id),
-    CONSTRAINT fk_conversation_reads_message FOREIGN KEY (conversation_id, last_read_id)
-        REFERENCES direct_messages (conversation_id, id)
+    KEY idx_conversation_reads_user (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 알림 · UQ 수신자 + 사건 · 대화별 미읽음 DM 알림 하나만 허용
@@ -251,8 +236,7 @@ CREATE TABLE notifications (
     UNIQUE KEY uq_notifications_receiver_event (receiver_id, event_id),
     UNIQUE KEY uq_notifications_one_unread_dm (receiver_id, unread_dm_conversation_id),
     KEY idx_notifications_inbox (receiver_id, updated_at DESC, id),
-    CONSTRAINT fk_notifications_receiver FOREIGN KEY (receiver_id) REFERENCES users (id),
-    CONSTRAINT fk_notifications_conversation FOREIGN KEY (conversation_id) REFERENCES conversations (id),
+    KEY idx_notifications_conversation (conversation_id),
     CHECK ((kind = 'DM') = (conversation_id IS NOT NULL))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -261,6 +245,5 @@ CREATE TABLE notification_events (
     receiver_id BINARY(16) NOT NULL,
     event_id BINARY(16) NOT NULL,
     processed_at DATETIME(6) NOT NULL,
-    PRIMARY KEY (receiver_id, event_id),
-    CONSTRAINT fk_notification_events_receiver FOREIGN KEY (receiver_id) REFERENCES users (id)
+    PRIMARY KEY (receiver_id, event_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
