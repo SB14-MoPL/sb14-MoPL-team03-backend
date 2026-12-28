@@ -86,7 +86,7 @@ cp .env.example .env
 
 - 로컬에서 `compose.yaml` 대신 외부 DB(`.env`)를 쓰려면 `--spring.docker.compose.enabled=false` 옵션으로 실행합니다.
 - Redis는 기본 구성에 없습니다. 필요한 사람이 이슈로 제안하고, 합의되면 의존성·`compose.yaml`·접속 설정·테스트 컨테이너를 함께 추가합니다.
-- 프론트엔드 1.0.5 빌드본이 `src/main/resources/static/`에 들어 있어 앱을 켜면 http://localhost:8080 에서 바로 열립니다. 새 버전이 나오면 이 폴더 내용을 통째로 교체합니다.
+- `SB14-MoPL/sb14-MoPL-team03-frontend` (`dev` 커밋 `f70356b`)에서 `npm ci && npm run build` 후 생성된 `dist/` 내용으로 `src/main/resources/static/` 폴더를 통째로 교체하며, 앱을 켜면 http://localhost:8080 에서 바로 열립니다.
 
 ## 새 기능 체크리스트
 
