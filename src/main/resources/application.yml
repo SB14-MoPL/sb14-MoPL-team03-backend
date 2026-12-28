@@ -39,3 +39,9 @@ logging:
 
 springdoc:
   paths-to-match: /api/**
+
+# 초기 관리자 계정
+mopl:
+  admin:
+    email: ${MOPL_ADMIN_EMAIL:}
+    password: ${MOPL_ADMIN_PASSWORD:}
