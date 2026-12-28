@@ -1,6 +1,7 @@
 package com.sprint.mopl.global.web;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -71,7 +72,7 @@ class SpaRoutingIntegrationTest {
     @Test
     @DisplayName("GET이 아닌 화면 주소 요청에는 index.html을 반환하지 않는다")
     void nonGetRequestDoesNotReturnIndexHtml() throws Exception {
-        mockMvc.perform(post("/contents")).andExpect(status().isMethodNotAllowed());
+        mockMvc.perform(post("/contents").with(csrf())).andExpect(status().isMethodNotAllowed());
     }
 
     @Test
