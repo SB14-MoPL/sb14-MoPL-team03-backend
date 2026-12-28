@@ -6,8 +6,8 @@ import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import com.sprint.mopl.global.common.SortDirection;
+import com.sprint.mopl.notification.application.dto.NotificationCursor;
 import com.sprint.mopl.notification.application.dto.NotificationView;
-import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -21,13 +21,10 @@ public class NotificationQueryRepository {
     private final JPAQueryFactory queryFactory;
 
     /**
-     * 커서 다음 알림부터 {@code size}개를 조회한다. 첫 페이지는 커서 두 값이 모두 null이다.
-     *
-     * @param cursorUpdatedAt 앞 페이지 마지막 알림의 수정 시각
-     * @param cursorId 앞 페이지 마지막 알림의 ID
+     * 커서 다음 알림부터 {@code size}개를 조회한다.
      */
     public List<NotificationView> findPage(
-            UUID receiverId, Instant cursorUpdatedAt, UUID cursorId, int size, SortDirection direction) {
+            UUID receiverId, NotificationCursor cursor, int size, SortDirection direction) {
         boolean ascending = direction == SortDirection.ASCENDING;
         return queryFactory
                 .select(Projections.constructor(
@@ -43,7 +40,7 @@ public class NotificationQueryRepository {
                         notification.updatedAt,
                         notification.readAt))
                 .from(notification)
-                .where(notification.receiverId.eq(receiverId), afterCursor(cursorUpdatedAt, cursorId, ascending))
+                .where(notification.receiverId.eq(receiverId), afterCursor(cursor, ascending))
                 .orderBy(
                         ascending ? notification.updatedAt.asc() : notification.updatedAt.desc(),
                         ascending ? notification.id.asc() : notification.id.desc())
@@ -59,13 +56,13 @@ public class NotificationQueryRepository {
                 .fetchOne();
     }
 
-    private BooleanExpression afterCursor(Instant updatedAt, UUID id, boolean ascending) {
-        if (updatedAt == null || id == null) {
+    private BooleanExpression afterCursor(NotificationCursor cursor, boolean ascending) {
+        if (cursor.isFirst()) {
             return null;
         }
-        BooleanExpression sameTime = notification.updatedAt.eq(updatedAt);
+        BooleanExpression sameTime = notification.updatedAt.eq(cursor.updatedAt());
         return ascending
-                ? notification.updatedAt.gt(updatedAt).or(sameTime.and(notification.id.gt(id)))
-                : notification.updatedAt.lt(updatedAt).or(sameTime.and(notification.id.lt(id)));
+                ? notification.updatedAt.gt(cursor.updatedAt()).or(sameTime.and(notification.id.gt(cursor.id())))
+                : notification.updatedAt.lt(cursor.updatedAt()).or(sameTime.and(notification.id.lt(cursor.id())));
     }
 }

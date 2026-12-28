@@ -3,6 +3,7 @@ package com.sprint.mopl.notification.adapter.infra;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.sprint.mopl.global.common.SortDirection;
+import com.sprint.mopl.notification.application.dto.NotificationCursor;
 import com.sprint.mopl.notification.application.dto.NotificationView;
 import com.sprint.mopl.notification.domain.Notification;
 import com.sprint.mopl.notification.domain.NotificationKind;
@@ -54,11 +55,13 @@ class NotificationQueryRepositoryTest {
         }
 
         List<UUID> found = new ArrayList<>();
-        List<NotificationView> page = notificationQueryRepository.findPage(receiverId, null, null, 2, direction);
+        List<NotificationView> page =
+                notificationQueryRepository.findPage(receiverId, NotificationCursor.FIRST, 2, direction);
         while (!page.isEmpty()) {
             page.forEach(view -> found.add(view.id()));
             NotificationView last = page.getLast();
-            page = notificationQueryRepository.findPage(receiverId, last.updatedAt(), last.id(), 2, direction);
+            page = notificationQueryRepository.findPage(
+                    receiverId, new NotificationCursor(last.updatedAt(), last.id()), 2, direction);
         }
 
         assertThat(found).containsExactlyElementsOf(expected);
