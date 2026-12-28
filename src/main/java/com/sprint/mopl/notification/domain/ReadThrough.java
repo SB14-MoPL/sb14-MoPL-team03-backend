@@ -34,7 +34,7 @@ public record ReadThrough(UUID receiverId, Instant updatedAt, UUID notificationI
     }
 
     private static ReadThrough parse(String value) {
-        String[] parts = value.split(DELIMITER);
+        String[] parts = value.split(DELIMITER, -1);
         if (parts.length != 3) {
             throw invalidReadThrough();
         }

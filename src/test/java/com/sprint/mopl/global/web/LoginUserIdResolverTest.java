@@ -18,19 +18,20 @@ class LoginUserIdResolverTest {
     void temporaryHeaderIsRejectedInProd() {
         UUID userId = UUID.randomUUID();
 
-        assertThat(resolve("local", userId.toString())).isEqualTo(userId);
-        assertUnauthorized("prod", userId.toString());
-        assertUnauthorized("local", "잘못된 값");
+        assertThat(resolve(userId.toString(), "local")).isEqualTo(userId);
+        assertUnauthorized(userId.toString(), "prod");
+        assertUnauthorized(userId.toString(), "prod", "local");
+        assertUnauthorized("잘못된 값", "local");
     }
 
-    private void assertUnauthorized(String profile, String header) {
-        assertThatThrownBy(() -> resolve(profile, header))
+    private void assertUnauthorized(String header, String... profiles) {
+        assertThatThrownBy(() -> resolve(header, profiles))
                 .hasFieldOrPropertyWithValue("errorCode", CommonErrorCode.UNAUTHORIZED);
     }
 
-    private UUID resolve(String profile, String header) {
+    private UUID resolve(String header, String... profiles) {
         MockEnvironment environment = new MockEnvironment();
-        environment.setActiveProfiles(profile);
+        environment.setActiveProfiles(profiles);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("X-User-Id", header);
         return new LoginUserIdResolver(environment).resolveArgument(null, null, new ServletWebRequest(request), null);

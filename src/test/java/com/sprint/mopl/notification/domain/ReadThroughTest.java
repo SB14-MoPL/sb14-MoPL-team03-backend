@@ -29,6 +29,12 @@ class ReadThroughTest {
         assertInvalid(ReadThrough.empty(UUID.randomUUID()).format());
     }
 
+    @Test
+    @DisplayName("올바른 값 뒤에 구분자가 더 붙어 있으면 거절한다")
+    void parseTrailingDelimiter() {
+        assertInvalid(ReadThrough.empty(RECEIVER_ID).format() + "_");
+    }
+
     @ParameterizedTest
     @ValueSource(
             strings = {
