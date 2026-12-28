@@ -42,14 +42,14 @@ reviews:
 
         데이터·트랜잭션·실시간
         - 쓰기 메서드의 @Transactional 누락, 조회 메서드의 readOnly = true 누락을 지적합니다.
-        - 평점·리뷰 수·구독자 수는 원자적 UPDATE 쿼리로 갱신합니다.
+        - 평점 합계·리뷰 수는 원자적 UPDATE 쿼리로 갱신합니다.
         - FK 제약은 기본으로 사용하지 않습니다. 대신 UNIQUE 제약·삭제 정합성 누락을 확인합니다.
         - N+1 쿼리, 논리 삭제 대상 조회 시 deletedAt IS NULL 필터 누락을 지적합니다.
         - WebSocket 구독/전송 시 인증·인가 누락을 지적합니다.
     - path: "src/test/java/**"
       instructions: |
-        팀은 TDD(Red-Green-Refactor)로 작업합니다. 실패·경계값 케이스 누락을 지적하고, 테스트 이름(@DisplayName)이 동작을 설명하는지 확인합니다.
-        커버리지 수치는 CI(JaCoCo 80%)가 검사하므로 지적하지 않습니다.
+        팀은 TDD를 적용하지 않습니다. 테스트 작성 순서나 커밋 단위는 지적하지 않습니다. 실패·경계값 케이스 누락을 지적하고, 테스트 이름(@DisplayName)이 동작을 설명하는지 확인합니다.
+        커버리지 수치는 CI가 PR 코멘트로 보여주므로 지적하지 않습니다. (목표 80%, 미달해도 빌드는 통과)
 
 chat:
   auto_reply: true

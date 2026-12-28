@@ -8,7 +8,7 @@
 ## 보는 법
 
 - `openapi.json`을 IDE의 OpenAPI 플러그인이나 Swagger Editor/UI로 열어 엔드포인트, 요청/응답 스키마, 보안 설정을 확인합니다.
-- 백엔드 앱 실행 후 `http://localhost:8080/swagger-ui.html`에서도 확인할 수 있습니다.
+- 백엔드 앱을 실행하면 `http://localhost:8080/swagger-ui.html`에서 지금까지 구현한 `/api/**`를 볼 수 있습니다. 코드에서 만든 명세이므로 계약의 기준은 `openapi.json`입니다.
 
 ## 수정 순서
 
@@ -59,7 +59,7 @@
   - `ConversationDto`: 원본 철자(`lastestMessage`) 유지.
   - `ContentDto`: `averageRating`은 null이 아닌 숫자(리뷰 없으면 `0`).
   - `ContentDetailDto`: 로그인 사용자의 리뷰를 담는 `myReview` 추가(없으면 `null`).
-  - `WatchingSessionDto`: `roomId` 추가(세션 없으면 `null`).
+  - `WatchingSessionDto`: `roomId` 추가(참여 중이 아니면 `WatchingSessionDto` 자체가 `null`).
 - **정렬 및 검색**:
   - 작품 정렬은 `createdAt`, `rate`를 지원합니다(`watcherCount` 제외).
   - 플레이리스트 정렬은 `updatedAt`, `likes`를 지원하며 작품별 목록에는 `relevance`를 추가합니다(`subscribeCount` 제외).

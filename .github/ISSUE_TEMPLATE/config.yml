@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: 🎵 모두의 플리 요구사항 (노션)
-    url: https://codeit.notion.site/2a16fd228e8d8110a676fb33f5a0c221
-    about: 기능·기술 요구사항 및 프론트엔드 배포본 안내
-  - name: 📘 API 명세 (Swagger)
-    url: https://project.sb.sprint.learn.codeit.kr/sb/mopl/api/swagger-ui.html
+  - name: 🎵 모두의 플리 요구사항 정의서 v4 (노션)
+    url: https://app.notion.com/p/v4-ea8ff2cbac808269892d01467d9394b4
+    about: 팀이 정한 기능·기술 요구사항
+  - name: 📘 API 명세 (기준본)
+    url: https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/blob/dev/docs/api/README.md
     about: 프론트엔드와 맞춰야 하는 API 스펙
