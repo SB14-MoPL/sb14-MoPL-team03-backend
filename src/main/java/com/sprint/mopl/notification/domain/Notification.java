@@ -46,11 +46,11 @@ public class Notification extends BaseUpdatableEntity {
     /** 처음 읽은 시각. 안 읽었으면 null이다. */
     private Instant readAt;
 
-    /** @param conversationId 쪽지 알림이면 대화방 ID, 아니면 null */
+    /** @param conversationId DM 알림이면 대화방 ID, 아니면 null */
     public static Notification create(
             UUID receiverId, UUID eventId, NotificationKind kind, String title, String body, UUID conversationId) {
         if ((kind == NotificationKind.DM) != (conversationId != null)) {
-            throw new IllegalArgumentException("대화방 ID는 쪽지 알림에만 있어야 합니다.");
+            throw new IllegalArgumentException("대화방 ID는 DM 알림에만 있어야 합니다.");
         }
         Notification notification = new Notification();
         notification.receiverId = receiverId;

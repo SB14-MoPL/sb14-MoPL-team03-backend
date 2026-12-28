@@ -14,6 +14,6 @@ public enum NotificationKind {
     ROOM,
     /** 새 팔로워 */
     FOLLOW,
-    /** 새 쪽지 */
+    /** 새 DM */
     DM
 }
