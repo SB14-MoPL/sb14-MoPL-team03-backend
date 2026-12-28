@@ -1,6 +1,8 @@
 package com.sprint.mopl.architecture;
 
+import static com.tngtech.archunit.base.DescribedPredicate.alwaysTrue;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideOutsideOfPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
@@ -13,41 +15,101 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * 패키지 경계 규칙.
+ * 패키지 경계 규칙. 기준은 {@code docs/architecture.md}의 의존 방향이다.
  *
- * <p>도메인 간 상세 경계 규칙(api 외 참조 금지, 계층 의존 제한)은 이벤트 스토밍·ERD로 도메인 구조를 확정한 뒤 추가한다.
+ * <ul>
+ *   <li>모듈끼리는 상대 모듈의 {@code api} 패키지만 참조한다.</li>
+ *   <li>{@code domain}은 {@code application}·{@code adapter}에 의존하지 않는다.</li>
+ *   <li>{@code application}은 {@code adapter.web}·{@code adapter.listener}에 의존하지 않는다. 조회용 {@code adapter.infra}는 허용한다.</li>
+ *   <li>{@code adapter.web}·{@code adapter.listener}는 {@code adapter.infra}에 직접 의존하지 않는다.</li>
+ *   <li>{@code global}은 모듈에 의존하지 않는다.</li>
+ *   <li>모듈 간 순환 의존을 금지한다.</li>
+ * </ul>
+ *
+ * <p>읽기 전용 {@code ~QueryRepository}가 다른 모듈의 테이블을 조인하는 것은 허용한다. 첫 조인을 추가할 때 모듈 경계와 순환 규칙에
+ * 예외를 넣는다.
  */
 class ArchitectureTest {
 
     private static final String ROOT = "com.sprint.mopl";
 
-    private static JavaClasses classes;
+    private static JavaClasses importedClasses;
 
     @BeforeAll
     static void importClasses() {
-        classes = new ClassFileImporter()
+        importedClasses = new ClassFileImporter()
                 .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
                 .importPackages(ROOT);
     }
 
     @Test
-    @DisplayName("global은 도메인 패키지에 의존하지 않는다")
-    void globalDoesNotDependOnDomainPackages() {
+    @DisplayName("모듈은 다른 모듈의 api 패키지 외에는 의존하지 않는다")
+    void modulesDependOnlyOnOtherModulesApi() {
+        slices().matching(ROOT + ".(*)..")
+                .should()
+                .notDependOnEachOther()
+                .ignoreDependency(alwaysTrue(), resideInAnyPackage(ROOT + ".global..", ROOT + ".*.api.."))
+                .allowEmptyShould(true)
+                .check(importedClasses);
+    }
+
+    @Test
+    @DisplayName("domain은 application·adapter에 의존하지 않는다")
+    void domainIsIndependent() {
+        noClasses()
+                .that()
+                .resideInAPackage(ROOT + ".*.domain..")
+                .should()
+                .dependOnClassesThat()
+                .resideInAnyPackage(ROOT + ".*.application..", ROOT + ".*.adapter..")
+                .allowEmptyShould(true)
+                .check(importedClasses);
+    }
+
+    @Test
+    @DisplayName("application은 adapter.web·adapter.listener에 의존하지 않는다")
+    void applicationDoesNotDependOnInboundAdapter() {
+        noClasses()
+                .that()
+                .resideInAPackage(ROOT + ".*.application..")
+                .should()
+                .dependOnClassesThat()
+                .resideInAnyPackage(ROOT + ".*.adapter.web..", ROOT + ".*.adapter.listener..")
+                .allowEmptyShould(true)
+                .check(importedClasses);
+    }
+
+    @Test
+    @DisplayName("adapter.web·adapter.listener는 adapter.infra에 직접 의존하지 않는다")
+    void inboundAdapterDoesNotUseInfra() {
+        noClasses()
+                .that()
+                .resideInAnyPackage(ROOT + ".*.adapter.web..", ROOT + ".*.adapter.listener..")
+                .should()
+                .dependOnClassesThat()
+                .resideInAPackage(ROOT + ".*.adapter.infra..")
+                .allowEmptyShould(true)
+                .check(importedClasses);
+    }
+
+    @Test
+    @DisplayName("global은 모듈에 의존하지 않는다")
+    void globalDoesNotDependOnModules() {
         noClasses()
                 .that()
                 .resideInAPackage(ROOT + ".global..")
                 .should()
                 .dependOnClassesThat(resideInAPackage(ROOT + "..").and(resideOutsideOfPackage(ROOT + ".global..")))
-                .check(classes);
+                .check(importedClasses);
     }
 
     @Test
-    @DisplayName("최상위 패키지 간 순환 의존이 없다")
-    void noCyclesBetweenTopLevelPackages() {
+    @DisplayName("모듈 간 순환 의존이 없다")
+    void noCyclesBetweenModules() {
         slices().matching(ROOT + ".(*)..")
                 .should()
                 .beFreeOfCycles()
                 .allowEmptyShould(true)
-                .check(classes);
+                .check(importedClasses);
     }
 }
