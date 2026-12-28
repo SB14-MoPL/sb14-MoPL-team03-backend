@@ -9,5 +9,4 @@
 | [API 안내](./api/README.md) | API 기준본 보는 법, 수정 순서, 공통 형식, v4 변경점 | API 스펙을 확인하거나 바꿀 때 |
 | [OpenAPI 명세](./api/openapi.json) | REST API 계약 기준본 | 엔드포인트·DTO 필드를 맞출 때 |
 | [실시간 통신 규약](./api/realtime.md) | STOMP 채널, 방 이벤트, 재생 명령, SSE 규약 | 시청룸·채팅·DM·알림 구현 시 |
-| [DB 안내](./db/README.md) | 테이블 목록(17개)과 주요 스키마 규칙 | DB 테이블·제약을 확인할 때 |
-| [DB 스키마](./db/schema.sql) | MySQL 8.4 DDL 참고본 | 엔티티·DDL을 작성할 때 |
+| [DB 안내](./db/README.md) | 테이블 목록(17개), ERD, 주요 스키마 규칙(DDL은 `src/main/resources/db/migration` Flyway 관리) | 엔티티·DDL·DB 제약을 확인할 때 |

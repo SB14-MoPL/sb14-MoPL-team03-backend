@@ -1,8 +1,6 @@
 # 데이터베이스 설계 (MySQL 8.4)
 
-- [schema.sql](./schema.sql): MySQL 8.4(InnoDB, `utf8mb4`) 기준 테이블·제약·인덱스 정의
-
-> **참고용 문서**: 이 스키마는 설계 기준을 공유하기 위한 참고용이며, 실제 테이블은 Flyway로 관리합니다. 스키마를 바꿀 때는 이미 실행된 파일을 고치지 않고 `src/main/resources/db/migration`에 새 번호의 SQL 파일을 추가합니다.
+테이블 정의(InnoDB, `utf8mb4`)는 `src/main/resources/db/migration`의 Flyway 파일(`V1__init_schema.sql`부터)에서 관리합니다. 스키마를 바꿀 때는 이미 실행된 파일을 고치지 않고 같은 디렉터리에 새 번호의 SQL 파일을 추가합니다.
 
 ## 테이블 목록 (17개)
 

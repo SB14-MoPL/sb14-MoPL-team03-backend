@@ -69,7 +69,6 @@ flowchart LR
 | `10` 유튜브 | 브라우저가 영상을 직접 재생하며 서버를 거치지 않고, 서버는 링크 확인만 합니다. |
 
 - 점선 테두리 상자(`Nginx`, `서버 2`, `Kafka`, `Elasticsearch`, `Google · Kakao`)는 심화 기능으로 현재 기본 구성에는 아직 없습니다.
-- **미정 사항**: 다중 서버 간 전달 방식(`서버 1 ↔ 서버 2`)과 이미지 저장소 위치는 아직 정하지 않았습니다.
 
 ## 모듈 구성 (7개)
 
@@ -129,10 +128,12 @@ flowchart LR
 ```
 
 - 모듈 내부: `adapter` → `application` → `domain` (`adapter/infra`는 `application/dto`의 `~View`를 반환할 수 있습니다.)
-- 모듈 간: 다른 모듈은 대상 모듈의 `api`, `api/port`, `api/event`만 참조합니다.
+- 모듈 간: 다른 모듈은 대상 모듈의 `api`, `api/port`, `api/event`만 참조합니다(아래 조회용 조인 예외 제외).
+- 애그리거트 간 참조: 같은 모듈 안의 애그리거트끼리는 객체로 직접 참조할 수 있고(예: `content` 모듈의 `Review` → `Content`), 다른 모듈의 애그리거트는 객체로 참조하지 않고 ID로 가집니다.
+- 조회용 조인 예외: 읽기 전용 조회(`~QueryRepository`)는 다른 모듈의 테이블을 조인할 수 있으며 패키지 순환 검사 대상에서 뺍니다(쓰기 코드에는 적용하지 않으며, 첫 조회용 조인을 추가할 때 `ArchitectureTest`에 예외를 넣습니다).
 - 외래 키 미사용: DB 외래 키 제약은 두지 않으며, 참조 대상의 존재와 삭제 정합성은 애플리케이션 코드에서 확인합니다.
 - 작품 삭제 처리: 작품을 삭제하면 `Content` 엔티티가 `ContentDeletedEvent`를 발행하고 `playlist`와 `watch`가 `adapter/listener/`에서 받아 처리합니다. 리뷰는 같은 `content` 모듈 안에 있어 직접 숨기며, 이를 통해 `content`가 `playlist`와 `watch`를 참조하지 않아 모듈 간 순환 의존이 생기지 않습니다.
-- `global`: 도메인 패키지에 의존하지 않으며, 최상위 패키지 간 순환 의존을 허용하지 않습니다(`ArchitectureTest`로 검증).
+- `global`: 도메인 패키지에 의존하지 않으며, 최상위 패키지 간 순환 의존은 조회용 조인(`~QueryRepository`) 예외를 제외하고 허용하지 않습니다(`ArchitectureTest`로 검증).
 
 ## 네이밍 규칙
 
@@ -217,7 +218,6 @@ src/main/java/com/sprint/mopl/
 - 브로커 설정과 SSE 연결 관리는 `com.sprint.mopl.global.config`에 둡니다.
 - STOMP·SSE 핸들러는 각 도메인 소유 모듈(`watch`, `chat`, `notification`)의 `adapter/web/`에 둡니다.
 
-## 정하지 않은 것
+## 구현하면서 정할 것
 
-- **애그리거트 간 참조 방식**: 다른 애그리거트를 ID로 참조할지, 애그리거트 루트 객체로 직접 참조할지는 아직 정하지 않았습니다(멘토는 직접 참조 선호).
-- **조회용 조인의 순환 검사 제외 여부**: 읽기 전용 조회(`~QueryRepository`)에서 다른 모듈 테이블을 조인할 때 패키지 순환 검사 대상에서 뺄지는 아직 정하지 않았습니다.
+- 다중 서버 간 실시간 전달 방식(`서버 1 ↔ 서버 2`)과 이미지 저장소 위치는 구현하면서 정합니다.
