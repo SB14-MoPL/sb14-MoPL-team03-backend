@@ -2,7 +2,9 @@
 spring:
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: validate
+  flyway:
+    locations: classpath:db/migration, classpath:db/testmigration   # testmigration: 테스트 전용 엔티티의 테이블
   batch:
     jdbc:
       initialize-schema: always

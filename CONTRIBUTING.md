@@ -89,12 +89,20 @@ cp .env.example .env
 - Redis는 로그인 세션·시청룸 참여와 재생·공개 채팅에 쓰기로 했고, 의존성과 compose 설정은 아직 추가하지 않았습니다.
 - `src/main/resources/static/`에는 예전 프론트엔드(1.0.5) 빌드본이 들어 있으며, 새 프론트엔드는 `SB14-MoPL/sb14-MoPL-team03-frontend`에서 관리합니다.
 
+## DB 마이그레이션 (Flyway)
+
+- 테이블은 `src/main/resources/db/migration/`의 SQL로만 만들고 고칩니다. 앱을 켜면 자동으로 적용되고, Hibernate는 엔티티와 테이블이 맞는지 검사만 합니다.
+- 파일 이름은 `V{번호}__{설명}.sql`입니다. (예: `V2__add_users_nickname.sql`)
+- `dev`에 병합된 파일은 고치지 않고 새 버전 파일을 추가합니다.
+- 외래 키는 쓰지 않습니다. 참조 대상이 있는지와 삭제할 때의 정합성은 코드에서 검증하고, 참조 컬럼에 필요한 인덱스는 직접 만듭니다.
+- 테스트에서만 쓰는 엔티티의 테이블은 `src/test/resources/db/testmigration/`에 둡니다.
+
 ## 새 기능 체크리스트
 
 PR을 올리기 전에 확인합니다.
 
 - [ ] 요청·응답 DTO 이름과 필드가 [API 명세](./docs/api/README.md)와 같다
-- [ ] 엔티티는 `BaseEntity` 또는 `BaseSoftDeleteEntity`를 상속한다
+- [ ] 엔티티는 용도에 맞는 부모를 상속한다: 수정 시각 불필요 `BaseEntity`, 수정 시각 필요 `BaseUpdatableEntity`. 논리 삭제가 필요하면 엔티티에 `deletedAt`을 직접 둔다
 - [ ] 목록 조회는 `CursorRequest`·`CursorPageResponse`를 사용했다
 - [ ] 논리 삭제 대상 조회에서 `deletedAt is null` 조건을 걸었다
 - [ ] 테스트를 Red → Green → Refactor 커밋으로 남겼다

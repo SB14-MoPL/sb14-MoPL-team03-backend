@@ -64,7 +64,10 @@ IntelliJ에서 `Open` → 폴더 선택 → **Gradle 프로젝트로 열기**. �
 | Refactor | 동작은 그대로 두고 코드 정리 | `refactor: 회원가입 검증 로직 메서드 분리 #12` |
 
 - 통합 테스트(실제 DB 필요)는 클래스에 `@IntegrationTest`를 붙입니다. 예시: `src/test/java/com/sprint/mopl/support/IntegrationTestInfraTest.java`
-- 엔티티는 `BaseEntity`(또는 논리 삭제가 필요하면 `BaseSoftDeleteEntity`)를 상속합니다.
+- 엔티티는 테이블에 맞는 부모 클래스를 상속합니다.
+  - `BaseEntity`: 생성 시각만 있는 테이블 (예: 팔로우, 구독)
+  - `BaseUpdatableEntity`: 수정 시각도 있는 테이블 (예: 회원, 댓글)
+  - 논리 삭제용 부모 클래스는 없습니다. 필요한 엔티티에 `deletedAt`과 삭제 메서드를 직접 둡니다. (예: 작품, 플레이리스트)
 
 ### 커밋할 때 자동으로 일어나는 일
 
