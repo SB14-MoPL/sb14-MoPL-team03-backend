@@ -88,6 +88,14 @@ cp .env.example .env
 - Redis는 기본 구성에 없습니다. 필요한 사람이 이슈로 제안하고, 합의되면 의존성·`compose.yaml`·접속 설정·테스트 컨테이너를 함께 추가합니다.
 - 프론트엔드 1.0.5 빌드본이 `src/main/resources/static/`에 들어 있어 앱을 켜면 http://localhost:8080 에서 바로 열립니다. 새 버전이 나오면 이 폴더 내용을 통째로 교체합니다.
 
+## DB 마이그레이션 (Flyway)
+
+- 테이블은 `src/main/resources/db/migration/`의 SQL로만 만들고 고칩니다. 앱을 켜면 자동으로 적용되고, Hibernate는 엔티티와 테이블이 맞는지 검사만 합니다.
+- 파일 이름은 `V{번호}__{설명}.sql`입니다. (예: `V2__add_users_nickname.sql`)
+- `dev`에 병합된 파일은 고치지 않고 새 버전 파일을 추가합니다.
+- 외래 키는 쓰지 않습니다. 참조 대상이 있는지와 삭제할 때의 정합성은 코드에서 검증하고, 참조 컬럼에 필요한 인덱스는 직접 만듭니다.
+- 테스트에서만 쓰는 엔티티의 테이블은 `src/test/resources/db/testmigration/`에 둡니다.
+
 ## 새 기능 체크리스트
 
 PR을 올리기 전에 확인합니다.
