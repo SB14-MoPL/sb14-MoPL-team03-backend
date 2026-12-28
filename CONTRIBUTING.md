@@ -87,7 +87,7 @@ cp .env.example .env
 
 - 로컬에서 `compose.yaml` 대신 외부 DB(`.env`)를 쓰려면 `--spring.docker.compose.enabled=false` 옵션으로 실행합니다.
 - Redis는 로그인 세션·시청룸 참여와 재생·공개 채팅에 쓰기로 했고, 의존성과 compose 설정은 아직 추가하지 않았습니다.
-- `src/main/resources/static/`에는 예전 프론트엔드(1.0.5) 빌드본이 들어 있으며, 새 프론트엔드는 `SB14-MoPL/sb14-MoPL-team03-frontend`에서 관리합니다.
+- `SB14-MoPL/sb14-MoPL-team03-frontend` (`dev` 커밋 `f70356b`)에서 `npm ci && npm run build` 후 생성된 `dist/` 내용으로 `src/main/resources/static/` 폴더를 통째로 교체하며, 앱을 켜면 http://localhost:8080 에서 바로 열립니다.
 
 ## DB 마이그레이션 (Flyway)
 
