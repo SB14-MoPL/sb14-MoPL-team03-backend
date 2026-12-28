@@ -71,25 +71,23 @@ flowchart LR
 - 점선 테두리 상자(`Nginx`, `서버 2`, `Kafka`, `Elasticsearch`, `Google · Kakao`)는 심화 기능으로 현재 기본 구성에는 아직 없습니다.
 - **미정 사항**: 다중 서버 간 전달 방식(`서버 1 ↔ 서버 2`)과 이미지 저장소 위치는 아직 정하지 않았습니다.
 
-## 모듈 구성 (9개)
+## 모듈 구성 (7개)
 
 | 모듈 | 역할 |
 |---|---|
-| `user` | 회원 정보, 프로필, 권한, 계정 잠금 관리 |
-| `auth` | 로그인 세션, JWT·리프레시 토큰, 소셜 로그인, 임시 비밀번호 |
-| `content` | 영화·TV 시리즈·스포츠 작품 등록·수집·검색·평점 집계 |
-| `review` | 작품 리뷰 및 별점 작성·수정·삭제 |
+| `user` | 회원 정보, 프로필, 권한, 계정 잠금, 로그인 세션, JWT·리프레시 토큰, 소셜 로그인, 임시 비밀번호 관리<br>회원·로그인 세션·임시 비밀번호는 같은 모듈 안의 서로 다른 애그리거트 3개 |
+| `content` | 영화·TV 시리즈·스포츠 작품 등록·수집·검색·평점 집계, 작품 리뷰 및 별점 작성·수정·삭제<br>작품과 리뷰는 같은 모듈 안의 서로 다른 애그리거트 2개 |
 | `playlist` | 플레이리스트, 영상 항목, 구독, 반응, 댓글 |
-| `watch` | 시청룸 개설·참여·재생 동기화·방 채팅·공개 채팅 |
+| `watch` | 시청룸 개설·참여·재생 동기화·방 채팅 |
+| `chat` | 1:1 대화방, 쪽지 송수신, 읽음 위치 관리, 유형별 공개 채팅 |
 | `follow` | 회원 간 팔로우 관계 및 팔로워·팔로우 수 조회 |
-| `dm` | 1:1 대화방, 쪽지 송수신, 읽음 위치 관리 |
 | `notification` | 알림 생성·조회·읽음 처리·중복 방지 및 SSE 전달 |
 
 ## 모듈 내부 구조 및 의존 방향
 
 각 모듈은 아래 4개 계층 중 필요한 패키지만 생성합니다.
 
-- `api/`: 다른 모듈에 공개하는 인터페이스(`~Management`), 공개 DTO(`~Summary`), 도메인 이벤트(`api/event/`)
+- `api/`: 다른 모듈에 공개하는 포트 인터페이스(`api/port/`의 `~CommandPort`, `~QueryPort`), 공개 DTO(`~Summary`), 도메인 이벤트(`api/event/`)
 - `adapter/web/`: REST 컨트롤러, STOMP·SSE 컨트롤러, 요청·응답 DTO(`~Request`, `~Response`)
 - `adapter/listener/`: 다른 모듈 이벤트를 구독하는 리스너
 - `adapter/infra/`: 조회 전용 리포지터리(`~QueryRepository`), Redis 저장소, 외부 API 연동
@@ -98,7 +96,7 @@ flowchart LR
 
 ### 의존 방향
 
-모듈 간 경계(`api`·`api/event`만 참조)와 `global` 비의존 규칙입니다.
+모듈 간 경계(`api`·`api/port`·`api/event`만 참조)와 `global` 비의존 규칙입니다.
 
 ```mermaid
 flowchart TB
@@ -107,7 +105,7 @@ flowchart TB
     end
 
     subgraph ModB["모듈 B"]
-        B_API["api · api/event"]
+        B_API["api · api/port · api/event"]
         B_INT["내부 (application, domain, adapter)"]
     end
 
@@ -126,20 +124,21 @@ flowchart LR
     Listener["adapter/listener"] --> App
     Infra["adapter/infra"] --> App
     App --> Domain["domain"]
-    App --> Api["api · api/event"]
+    App --> Api["api · api/port · api/event"]
     Infra -.->|"~View 반환"| AppDto["application/dto"]
 ```
 
 - 모듈 내부: `adapter` → `application` → `domain` (`adapter/infra`는 `application/dto`의 `~View`를 반환할 수 있습니다.)
-- 모듈 간: 다른 모듈은 대상 모듈의 `api`와 `api/event`만 참조합니다.
+- 모듈 간: 다른 모듈은 대상 모듈의 `api`, `api/port`, `api/event`만 참조합니다.
+- 작품 삭제 처리: 작품을 삭제하면 `Content` 엔티티가 `ContentDeletedEvent`를 발행하고 `playlist`와 `watch`가 `adapter/listener/`에서 받아 처리합니다. 리뷰는 같은 `content` 모듈 안에 있어 직접 숨기며, 이를 통해 `content`가 `playlist`와 `watch`를 참조하지 않아 모듈 간 순환 의존이 생기지 않습니다.
 - `global`: 도메인 패키지에 의존하지 않으며, 최상위 패키지 간 순환 의존을 허용하지 않습니다(`ArchitectureTest`로 검증).
 
 ## 네이밍 규칙
 
 | 대상 | 규칙 | 예시 |
 |---|---|---|
-| 모듈·패키지 | 단수 소문자 | `playlist`, `review` |
-| 공개 인터페이스 | `~Management` (`application` 서비스가 구현) | `PlaylistManagement` |
+| 모듈·패키지 | 단수 소문자 | `playlist`, `content` |
+| 공개 인터페이스 | `~CommandPort`(변경), `~QueryPort`(조회)<br>`api/port/` 위치, `application` 서비스가 구현 | `PlaylistCommandPort`<br>`PlaylistQueryPort` |
 | 공개 DTO | `~Summary` | `PlaylistSummary` |
 | 도메인 이벤트 | 과거형 + `Event` | `PlaylistCreatedEvent` |
 | 서비스 | 쓰기 `~CommandService`, 읽기 `~QueryService` (인터페이스 없음)<br>타 모듈·외부 API 조율 시 `~ApplicationService` | `PlaylistCommandService`<br>`PlaylistQueryService`<br>`PlaylistApplicationService` |
@@ -161,7 +160,9 @@ src/main/java/com/sprint/mopl/
 │       └── ErrorCode.java
 └── playlist/
     ├── api/
-    │   ├── PlaylistManagement.java
+    │   ├── port/
+    │   │   ├── PlaylistCommandPort.java
+    │   │   └── PlaylistQueryPort.java
     │   ├── PlaylistSummary.java
     │   └── event/
     │       └── PlaylistCreatedEvent.java
@@ -213,8 +214,10 @@ src/main/java/com/sprint/mopl/
 ## STOMP · SSE 위치
 
 - 브로커 설정과 SSE 연결 관리는 `com.sprint.mopl.global.config`에 둡니다.
-- STOMP·SSE 핸들러는 각 도메인 소유 모듈(`watch`, `dm`, `notification`)의 `adapter/web/`에 둡니다.
+- STOMP·SSE 핸들러는 각 도메인 소유 모듈(`watch`, `chat`, `notification`)의 `adapter/web/`에 둡니다.
 
 ## 정하지 않은 것
 
 - **애그리거트 간 참조 방식**: 다른 애그리거트를 ID로 참조할지, 애그리거트 루트 객체로 직접 참조할지는 아직 정하지 않았습니다(멘토는 직접 참조 선호).
+- **조회용 조인의 순환 검사 제외 여부**: 읽기 전용 조회(`~QueryRepository`)에서 다른 모듈 테이블을 조인할 때 패키지 순환 검사 대상에서 뺄지는 아직 정하지 않았습니다.
+- **모듈 간 외래 키 제약 유지 여부**: 모듈 경계 사이의 테이블에 외래 키(`FK`) 제약을 둘지 뺄지는 아직 정하지 않았습니다.
