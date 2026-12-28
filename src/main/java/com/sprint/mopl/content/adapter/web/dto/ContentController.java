@@ -1,7 +1,7 @@
 package com.sprint.mopl.content.adapter.web.dto;
 
 import com.sprint.mopl.content.application.ContentQueryService;
-import com.sprint.mopl.content.application.dto.ContentDto;
+import com.sprint.mopl.content.application.dto.ContentDetailDto;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -19,7 +19,7 @@ public class ContentController {
 
     @GetMapping("/{contentId}")
     @ResponseStatus(HttpStatus.OK)
-    public ContentDto getContent(@PathVariable UUID contentId) {
+    public ContentDetailDto getContent(@PathVariable UUID contentId) {
         return contentQueryService.getContent(contentId);
     }
 }
