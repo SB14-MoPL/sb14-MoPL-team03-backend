@@ -65,7 +65,7 @@ classDiagram
 | 회원의 화면 | 조회 | 프로필 |
 | 관리자의 화면 | 명령 | 권한 변경, 잠금과 잠금 해제 |
 | 관리자의 화면 | 조회 | 이름이나 이메일로 회원 찾기 |
-| [시청룸](./watch.md), [대화](./chat.md), [팔로우](./follow.md) | 조회 | 회원이 있는지, 이름과 사진 |
+| [플레이리스트](./playlist.md), [시청룸](./watch.md), [대화](./chat.md), [팔로우](./follow.md) | 조회 | 회원이 있는지, 이름과 사진 |
 
 ## 업무 규칙 (Business Decisions)
 
@@ -150,7 +150,7 @@ classDiagram
 - 프로필 사진의 저장 위치, 형식, 크기. Miro 추천은 S3, JPG·PNG·WebP, 5MB다. ([#6], [Miro 10-1])
 - 소셜 계정을 회원 애그리거트에 넣을지 따로 둘지. [#41]의 ‘시작 전에 정할 것’에도 없는 항목이다. ([#41])
 - 임시 비밀번호 메일을 보낼 서비스 ([#15])
-- 시청룸과 서로 조회하면 순환 의존이 된다. 어느 방향을 바꿀지 ([#18], [#37])
+- 시청룸과 서로 조회하면 순환 의존이 된다. 순환이 생기면 이벤트로 처리하기로 했지만, 프로필에 보여줄 시청 중인 작품처럼 바로 값을 받아야 하는 조회를 어떻게 할지는 남아 있다. ([#18], [#37], [Miro 9-3])
 
 ## 자세한 내용
 
@@ -169,5 +169,6 @@ classDiagram
 [#41]: https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/issues/41
 [Miro 10-1]: https://miro.com/app/board/uXjVEB8Ol1Q=/?moveToWidget=3458764694230333336
 [Miro 10-2]: https://miro.com/app/board/uXjVEB8Ol1Q=/?moveToWidget=3458764694230333338
+[Miro 9-3]: https://miro.com/app/board/uXjVEB8Ol1Q=/?moveToWidget=3458764694227942127
 [Miro v4 검토]: https://miro.com/app/board/uXjVEB8Ol1Q=/?moveToWidget=3458764694165622540
 [노션 v4]: https://app.notion.com/p/v4-ea8ff2cbac808269892d01467d9394b4

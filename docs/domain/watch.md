@@ -88,7 +88,7 @@ classDiagram
 - 링크를 추가하면 재생할 수 있는지 확인하고 목록 끝에 넣는다. 첫 링크는 선택만 되고 재생되지 않는다. (C06, [#36])
 - 같은 영상은 한 번만 넣는다. 지금 고른 영상은 다른 영상으로 바꾼 뒤에 뺀다. (C06, W03, [#36])
 - 영상을 고르거나 넘기면 정지 상태로 준비한다. (W03, [#39])
-- 영상이 끝나면 ‘영상 끝남’(`ENDED`) 상태가 되고 방은 유지한다. 다음 영상을 자동으로 재생하지 않는다. (W03, [#39], [노션 v4])
+- 영상이 끝나면 ‘영상 끝남’(`ENDED`) 상태가 되고 방은 유지한다. 화면에는 빈 플레이어를 보여준다. 다음 영상을 자동으로 재생하지 않는다. (W03, [#39], [노션 v4])
 - 재생 위치는 서버가 계산하고, 영상 길이를 벗어날 수 없다. 화면의 위치가 서버가 계산한 위치와 3초 넘게 다르면 맞춘다. (W04, [#39])
 - 같은 명령은 한 번만 적용한다. (W03, [#39])
 
@@ -152,7 +152,11 @@ classDiagram
 - 다른 작품의 플레이리스트를 불러올 때의 응답과 최대 영상 수. Miro 추천은 400과 200개다. ([#36], [Miro 10-2])
 - 방장 복귀 기한을 둘 애그리거트. Miro 27-2에서 비교한 27-A안은 회원별 참여에 두었다. 이 문서는 재생을 멈추고 되돌리는 값이라 공동 재생에 적었다. ([Miro 27-2])
 - 30초 만료를 알아내는 방법. 서버가 2대여도 쓸 수 있어야 한다. ([#38], [#48])
-- 작품·회원 모듈과 서로 조회하면 순환 의존이 된다. 어느 방향을 바꿀지 ([#9], [#18], [#37])
+- 작품·회원 모듈과 서로 조회하면 순환 의존이 된다. 순환이 생기면 이벤트로 처리하기로 했지만, 시청 인원과 참여 정보처럼 바로 값을 받아야 하는 조회를 어떻게 할지는 남아 있다. ([#9], [#18], [#37], [Miro 9-3])
+- Redis가 멈추거나 MySQL과 내용이 어긋났을 때 방을 어떻게 할지 ([#35], [노션 v4])
+- 서버가 여러 대일 때 방 종료를 전달하는 방법 ([#46], [노션 v4])
+- 재생 중에 목록을 덮어쓸 때 변경을 전달하는 순서 ([#36], [노션 v4])
+- [API 명세](../api/openapi.json)의 `Command`에 있는 “`ENDED`는 현재 회차만 허용”의 뜻. 회차를 나타내는 값이 없어 무엇과 비교할지 정해야 한다. ([#39])
 
 ## 자세한 내용
 
@@ -168,10 +172,12 @@ classDiagram
 [#37]: https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/issues/37
 [#38]: https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/issues/38
 [#39]: https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/issues/39
+[#46]: https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/issues/46
 [#48]: https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/issues/48
 [Miro 10-1]: https://miro.com/app/board/uXjVEB8Ol1Q=/?moveToWidget=3458764694230333336
 [Miro 10-2]: https://miro.com/app/board/uXjVEB8Ol1Q=/?moveToWidget=3458764694230333338
 [Miro 27-2]: https://miro.com/app/board/uXjVEB8Ol1Q=/?moveToWidget=3458764694080184788
+[Miro 9-3]: https://miro.com/app/board/uXjVEB8Ol1Q=/?moveToWidget=3458764694227942127
 [Miro v4 검토]: https://miro.com/app/board/uXjVEB8Ol1Q=/?moveToWidget=3458764694165622540
 [Miro 정할 것]: https://miro.com/app/board/uXjVEB8Ol1Q=/?moveToWidget=3458764694163628210
 [노션 v4]: https://app.notion.com/p/v4-ea8ff2cbac808269892d01467d9394b4
