@@ -185,7 +185,7 @@ erDiagram
 
 ## 주요 규칙
 
-- **기본 키 및 공통 부모**: 모든 `id`는 `BaseEntity`의 `@UuidGenerator(style = UuidGenerator.Style.VERSION_7)`로 애플리케이션에서 UUIDv7을 생성해 `BINARY(16)`으로 저장합니다. 엔티티는 용도에 따라 `BaseEntity`(`id`, `created_at`), `BaseUpdatableEntity`(`updated_at` 추가), `BaseSoftDeleteEntity`(`deleted_at` 추가)를 상속합니다.
+- **기본 키 및 공통 부모**: 모든 `id`는 `BaseEntity`의 `@UuidGenerator(style = UuidGenerator.Style.VERSION_7)`로 애플리케이션에서 UUIDv7을 생성해 `BINARY(16)`으로 저장합니다. 엔티티는 용도에 따라 `BaseEntity`(`id`, `created_at`) 또는 `BaseUpdatableEntity`(`updated_at` 추가)를 상속하며, 논리 삭제용 부모 클래스는 두지 않고 필요한 엔티티에 `deletedAt`과 삭제 메서드를 직접 둡니다.
 - **대소문자 구분 식별자**: `playlist_items.youtube_id`, `contents.external_id`, `social_accounts.subject`는 `utf8mb4_unicode_ci`에서 대소문자만 다른 값이 중복으로 거절되는 것을 막기 위해 `utf8mb4_bin` 콜레이션을 사용합니다.
 - **시각·불리언·태그**: 시각은 `DATETIME(6)`, 불리언은 `BOOLEAN`, `contents.tags`는 `JSON`을 사용합니다.
 - **태그 검색**: 검색은 영문 대소문자를 구분하지 않습니다. `contents.tags`는 `JSON`이라 `LIKE`나 `JSON_SEARCH`로 바로 찾으면 대소문자를 구분하므로(MySQL 8.4에서 확인), 비교할 때 구분하지 않도록 처리해야 합니다.
