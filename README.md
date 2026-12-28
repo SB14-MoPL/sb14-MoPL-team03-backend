@@ -1,6 +1,6 @@
 # MoPL (모두의 플리)
 
-![Coverage](https://raw.githubusercontent.com/SB14-MoPL/sb14-MoPL-team03/coverage-badge/coverage.svg)
+![Coverage](https://raw.githubusercontent.com/SB14-MoPL/sb14-MoPL-team03-backend/coverage-badge/coverage.svg)
 
 영화·드라마·스포츠 등 다양한 콘텐츠를 큐레이팅하고 공유하며, 실시간 같이 보기·채팅·DM·알림을 제공하는 소셜 플랫폼 백엔드입니다.
 
@@ -34,7 +34,10 @@ cp .env.example .env
 
 ## 참고 문서
 
+- 전체 문서 목록: [문서 안내](./docs/INDEX.md)
 - 처음 합류했다면: [온보딩 가이드](./docs/ONBOARDING.md)
 - 협업 규칙 및 컨벤션: [CONTRIBUTING.md](./CONTRIBUTING.md)
+- 아키텍처·DB: [아키텍처](./docs/architecture.md) · [DB 스키마](./docs/db/README.md)
+- API 명세: [API 기준본](./docs/api/README.md) · [실시간 규약](./docs/api/realtime.md)
 - 요구사항 안내서: [모두의 플리 안내](https://codeit.notion.site/2a16fd228e8d8110a676fb33f5a0c221)
-- API 명세: [Swagger UI](https://project.sb.sprint.learn.codeit.kr/sb/mopl/api/swagger-ui.html)
+- 참고 (코드잇 원본): [Swagger UI](https://project.sb.sprint.learn.codeit.kr/sb/mopl/api/swagger-ui.html)
