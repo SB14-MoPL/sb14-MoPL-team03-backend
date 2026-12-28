@@ -65,7 +65,7 @@ refactor: 회원가입 검증 로직 메서드 분리 #12        ← Refactor
 - 제목 형식: `[Feat] 회원가입`, `[Fix] ...`, `[Chore] ...`
 - 라벨: 유형(`feat` `fix` `refactor` `test` `docs` `chore` `style` `infra` `adr`)
 
-## 패키지 구조
+## 패키지 구조와 모듈 경계
 
 ```text
 com.sprint.mopl
@@ -74,7 +74,14 @@ com.sprint.mopl
 ```
 
 - 모듈 목록, 네이밍, 의존 방향은 [아키텍처 문서](./docs/architecture.md)를 따릅니다.
-- `global`은 도메인 패키지에 의존하지 않으며, 최상위 패키지 간 순환 의존은 읽기 전용 조회(`~QueryRepository`)의 타 모듈 조인 예외를 제외하고 허용하지 않습니다. (첫 조회용 조인을 추가할 때 `ArchitectureTest`에 예외를 넣으며, 기본 규칙은 빌드 시 검사)
+- `ArchitectureTest`가 빌드할 때 아래 규칙을 검사합니다.
+  - 다른 모듈은 `api` 패키지만 참조합니다.
+  - `domain`은 `application`·`adapter`에 의존하지 않습니다.
+  - `application`은 `adapter/web`·`adapter/listener`에 의존하지 않습니다. 조회용 `adapter/infra`는 쓸 수 있습니다.
+  - `adapter/web`·`adapter/listener`는 `adapter/infra`에 직접 의존하지 않습니다.
+  - `global`은 모듈에 의존하지 않습니다.
+  - 모듈 간 순환 의존을 금지합니다.
+- 읽기 전용 조회(`~QueryRepository`)의 타 모듈 조인은 예외입니다. 첫 조인을 추가할 때 `ArchitectureTest`에 예외를 넣습니다.
 
 ## 로컬 실행 & 프론트엔드 서빙
 
@@ -104,6 +111,8 @@ PR을 올리기 전에 확인합니다.
 - [ ] 요청·응답 DTO 이름과 필드가 [API 명세](./docs/api/README.md)와 같다
 - [ ] 엔티티는 용도에 맞는 부모를 상속한다: 수정 시각 불필요 `BaseEntity`, 수정 시각 필요 `BaseUpdatableEntity`. 논리 삭제가 필요하면 엔티티에 `deletedAt`을 직접 둔다
 - [ ] 목록 조회는 `CursorRequest`·`CursorPageResponse`를 사용했다
+- [ ] 다른 모듈은 `api` 패키지로만 사용했다
+- [ ] 다른 모듈의 Aggregate는 객체가 아닌 ID로 참조했다
 - [ ] 논리 삭제 대상 조회에서 `deletedAt is null` 조건을 걸었다
 - [ ] 테스트를 Red → Green → Refactor 커밋으로 남겼다
 - [ ] `./gradlew build`가 로컬에서 통과한다
@@ -111,7 +120,7 @@ PR을 올리기 전에 확인합니다.
 ## 코드 컨벤션
 
 - 변수·메서드: camelCase / 클래스: PascalCase / 상수: UPPER_SNAKE_CASE
-- 패키지: 소문자
+- 패키지: 단수 소문자
 - API 응답은 [API 명세](./docs/api/README.md)와 필드명·타입을 정확히 맞춥니다.
 - 흐름, 관계, 상태는 Mermaid로 그리고, 내용이 바뀌면 같은 PR에서 그림도 고칩니다.
 - 민감 정보(API 키, DB 비밀번호)는 환경 변수로만 다루고 커밋하지 않습니다.

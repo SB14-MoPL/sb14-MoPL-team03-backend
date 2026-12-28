@@ -52,6 +52,7 @@ IntelliJ에서 `Open` → 폴더 선택 → **Gradle 프로젝트로 열기**. �
    git pull
    git checkout -b feature/#12-user-signup     # feature/#이슈번호-영문요약
    ```
+3. 클래스를 둘 위치는 [패키지 구조와 모듈 경계](../CONTRIBUTING.md#패키지-구조와-모듈-경계)에서 확인합니다.
 
 ## 5. 개발 순서 (TDD)
 
@@ -127,7 +128,7 @@ git push
 | 커밋이 `커밋 메시지 형식이 맞지 않습니다`로 거부됨 | 첫 줄을 `feat: 요약 #이슈번호` 형식으로 |
 | CI에서 `spotlessCheck` 실패 | `./gradlew spotlessApply` 후 커밋 |
 | push가 `[pre-push] 포맷 또는 컴파일 오류`로 거부됨 | `./gradlew spotlessApply` 후 수정 커밋 |
-| CI에서 `ArchitectureTest` 실패 | `global`에서 도메인 클래스를 참조한 것. 해당 코드를 도메인 패키지로 옮김 |
+| CI에서 `ArchitectureTest` 실패 | 모듈 경계나 계층 규칙을 어긴 것. [패키지 구조와 모듈 경계](../CONTRIBUTING.md#패키지-구조와-모듈-경계)를 보고 실패 메시지에 나온 참조를 고침 |
 | IntelliJ에서 클래스가 빨간색 | Gradle 탭 → 🔄 Reload All Gradle Projects |
 | Java 버전 오류 | Project SDK와 Gradle JVM을 25로 |
 
