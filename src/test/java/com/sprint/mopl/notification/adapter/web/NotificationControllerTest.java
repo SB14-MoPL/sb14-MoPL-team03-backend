@@ -1,6 +1,7 @@
 package com.sprint.mopl.notification.adapter.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -81,6 +82,7 @@ class NotificationControllerTest {
                         "level");
 
         mockMvc.perform(post("/api/notifications/read-all")
+                        .with(csrf())
                         .header("X-User-Id", userId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"readThrough\":\"%s\"}".formatted(response.get("readThrough"))))
