@@ -29,3 +29,4 @@ logs/
 
 # Local DB volumes
 docker/data/
+uploads/
