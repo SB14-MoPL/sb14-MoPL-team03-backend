@@ -45,6 +45,9 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	runtimeOnly 'com.mysql:mysql-connector-j'
 
+	// Redis (로그인 세션, 시청룸, 공개 채팅)
+	implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+
 	// DB 마이그레이션
 	implementation 'org.springframework.boot:spring-boot-starter-flyway'
 	runtimeOnly 'org.flywaydb:flyway-mysql'
