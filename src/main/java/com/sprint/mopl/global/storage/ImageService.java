@@ -35,7 +35,7 @@ public class ImageService {
     /* 확장자 확인 및 보존 */
     private ImageFormat detectFormat(MultipartFile multipartFile) {
         String header = readHeader(multipartFile);
-        /* */
+
         if (header.startsWith("\u00FF\u00D8\u00FF")) {
             return ImageFormat.JPEG;
         }
