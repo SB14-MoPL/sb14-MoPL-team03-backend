@@ -12,9 +12,11 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -23,6 +25,7 @@ public class ContentQueryService implements ContentQueryPort {
 
     @Override
     public ContentDetailDto getContent(UUID contentId) {
+        log.info("콘텐츠 단건 상세 조회 - contentId: {}", contentId);
         Content content = contentRepository
                 .findByIdAndDeletedAtIsNull(contentId)
                 .orElseThrow(() -> new NoSuchElementException("존재하지 않는 작품입니다."));
@@ -33,6 +36,12 @@ public class ContentQueryService implements ContentQueryPort {
 
     @Override
     public CursorPageResponse<ContentDto> getContents(CursorRequest cursorRequest, ContentSearchRequest searchRequest) {
+        log.info(
+                "콘텐츠 목록 조회 - typeEqual: {}, keywordLike: {}, sortBy: {}",
+                searchRequest.getTypeEqual(),
+                searchRequest.getKeywordLike(),
+                searchRequest.getSortBy());
+
         List<Content> contents = contentRepository.searchContents(cursorRequest, searchRequest);
         long totalCount = contentRepository.countContents(searchRequest);
 
