@@ -68,7 +68,7 @@ flowchart LR
 | `9` 외부 서비스 | 필요할 때만 메일, 작품 수집(TMDB·The Sports DB), 소셜 로그인, 이미지 저장소를 호출합니다. |
 | `10` 유튜브 | 브라우저가 영상을 직접 재생하며 서버를 거치지 않고, 서버는 링크 확인만 합니다. |
 
-- 점선 테두리 상자(`Nginx`, `서버 2`, `Kafka`, `Elasticsearch`, `Google · Kakao`)는 심화 기능으로 현재 기본 구성에는 아직 없습니다. Redis는 기본 기능에 쓰기로 했고, 의존성과 compose 설정은 아직 추가하지 않았습니다.
+- 점선 테두리 상자(`Nginx`, `서버 2`, `Kafka`, `Elasticsearch`, `Google · Kakao`)는 심화 기능으로 현재 기본 구성에는 아직 없습니다. Redis는 기본 구성에 포함되어 있으며, 로컬과 테스트에서는 운영에서 쓸 ElastiCache와 맞추려고 `redis:7.2`를 씁니다.
 
 ## 모듈 구성 (7개)
 
@@ -208,6 +208,8 @@ src/main/java/com/sprint/mopl/
 | 미저장 | 방 채팅(입장 후 실시간 전달만 수행) |
 
 ### Redis 키 표
+
+키 이름은 `global.common.RedisKeys`에서만 만듭니다. 키를 추가하거나 바꾸면 이 표와 `RedisKeys`를 함께 고칩니다.
 
 | 사용처 | 키 | 저장 필드 | 규칙 |
 |---|---|---|---|

@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
- * 실제 MySQL 컨테이너를 띄워 전체 애플리케이션 컨텍스트로 테스트한다.
+ * 실제 MySQL과 Redis 컨테이너를 띄워 전체 애플리케이션 컨텍스트로 테스트한다.
  *
  * <pre>{@code
  * @IntegrationTest

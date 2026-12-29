@@ -1,4 +1,4 @@
-# 로컬 개발: compose.yaml의 MySQL 8.4 사용
+# 로컬 개발: compose.yaml의 MySQL 8.4와 Redis 7.2 사용
 # ./gradlew bootRun 시 Docker Compose가 자동으로 컨테이너를 띄웁니다.
 spring:
   config:
@@ -6,12 +6,20 @@ spring:
   docker:
     compose:
       lifecycle-management: start-only   # 앱 종료 시 컨테이너 유지
+      start:
+        skip: never   # 기본값(if-running)이면 MySQL만 떠 있을 때 Redis를 띄우지 않는다
 
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:mopl}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8
     username: ${DB_USERNAME:mopl}
     password: ${DB_PASSWORD:mopl}
     driver-class-name: com.mysql.cj.jdbc.Driver
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
 
   jpa:
     hibernate:

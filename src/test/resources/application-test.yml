@@ -1,4 +1,4 @@
-# 통합 테스트: Testcontainers(MySQL 8.4)가 접속 정보를 자동 주입합니다. Docker 실행 필요.
+# 통합 테스트: Testcontainers(MySQL 8.4, Redis 7.2)가 접속 정보를 자동 주입합니다. Docker 실행 필요.
 spring:
   jpa:
     hibernate:
