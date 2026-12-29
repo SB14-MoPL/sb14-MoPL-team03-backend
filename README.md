@@ -12,7 +12,7 @@
 ## 기술 스택
 
 - **Language / Framework**: Java 25, Spring Boot 4.2.0, Gradle 9.7.1
-- **Database**: MySQL 8.4 (Spring Data JPA, QueryDSL)
+- **Database**: MySQL 8.4 (Spring Data JPA, QueryDSL), Redis 7.2 (Spring Data Redis)
 - **Auth / Realtime**: Spring Security (JWT + 쿠키 CSRF `XSRF-TOKEN`), WebSocket (STOMP), SSE
 - **Batch / Monitoring**: Spring Batch, Spring Actuator
 - **Quality / CI**: Spotless (Palantir Java Format), ArchUnit, JaCoCo (80%+), Testcontainers, GitHub Actions, CodeRabbit
@@ -23,7 +23,7 @@
 # 1. 환경 변수 템플릿 복사
 cp .env.example .env
 
-# 2. 로컬 실행 (Docker Desktop 실행 필요 — MySQL 8.4 자동 기동)
+# 2. 로컬 실행 (Docker Desktop 실행 필요 — MySQL 8.4, Redis 7.2 자동 기동)
 ./gradlew bootRun
 
 # 3. 전체 검증 (포맷 + 컴파일 + 테스트 + ArchUnit + JaCoCo 리포트)

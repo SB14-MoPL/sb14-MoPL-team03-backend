@@ -31,9 +31,9 @@ IntelliJ에서 `Open` → 폴더 선택 → **Gradle 프로젝트로 열기**. �
 **Docker Desktop을 먼저 켭니다.**
 
 - 앱 실행: IntelliJ 상단 실행 목록에서 **MoplApplication (local)** → ▶
-  - 처음 실행하면 MySQL 이미지를 받느라 1~2분 걸립니다.
+  - 처음 실행하면 MySQL과 Redis 이미지를 받느라 1~2분 걸립니다.
   - 확인: http://localhost:8080/actuator/health → `{"status":"UP"}`
-- 전체 테스트: 실행 목록에서 **All Tests** → ▶ (테스트용 DB 컨테이너가 자동으로 뜹니다)
+- 전체 테스트: 실행 목록에서 **All Tests** → ▶ (테스트용 MySQL과 Redis 컨테이너가 자동으로 뜹니다)
 
 터미널을 쓰고 싶다면:
 
@@ -118,8 +118,8 @@ git push
 | 증상 | 해결 |
 |---|---|
 | `Cannot connect to the Docker daemon` | Docker Desktop을 켜고 다시 실행 |
-| 앱 실행 시 DB 연결 실패, health가 `DOWN` | MySQL 컨테이너가 정상적으로 뜨지 않은 상태. `docker compose down` 후 다시 실행 |
-| 포트 3306 사용 중 | 로컬에 설치된 MySQL이나 다른 프로젝트의 컨테이너를 종료 (`docker ps`로 확인) |
+| 앱 실행 시 DB나 Redis 연결 실패, health가 `DOWN` | MySQL이나 Redis 컨테이너가 정상적으로 뜨지 않은 상태. `docker compose down` 후 다시 실행 |
+| 포트 3306 또는 6379 사용 중 | 로컬에 설치된 MySQL, Redis나 다른 프로젝트의 컨테이너를 종료 (`docker ps`로 확인) |
 | 커밋이 `커밋 메시지 형식이 맞지 않습니다`로 거부됨 | 첫 줄을 `feat: 요약 #이슈번호` 형식으로 |
 | CI에서 `spotlessCheck` 실패 | `./gradlew spotlessApply` 후 커밋 |
 | push가 `[pre-push] 포맷 또는 컴파일 오류`로 거부됨 | `./gradlew spotlessApply` 후 수정 커밋 |
