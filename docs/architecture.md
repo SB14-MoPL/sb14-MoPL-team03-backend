@@ -68,7 +68,7 @@ flowchart LR
 | `10` 유튜브 | 브라우저가 영상을 직접 재생하며 서버를 거치지 않고, 서버는 링크 확인만 합니다. |
 
 - 점선 테두리 상자(`Nginx`, `서버 2`, `Kafka`, `Elasticsearch`, `Google · Kakao`)는 심화 기능으로 현재 기본 구성에는 아직 없습니다. Redis는 기본 구성에 포함되어 있으며, 로컬과 테스트에서는 운영에서 쓸 ElastiCache와 맞추려고 `redis:7.2`를 씁니다.
-- 이미지는 `global.storage`의 `ImageService`로 올립니다. 로컬과 테스트는 서버 폴더에 저장하고, 운영은 서버가 2대 이상이 될 수 있어 S3를 씁니다. S3 구현은 [#49](https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/issues/49)에서 추가하며, 그 전에는 `prod` 프로필로 앱이 뜨지 않습니다.
+- 이미지는 `global.storage`의 `ImageService`로 올립니다. 로컬과 테스트는 서버 폴더에 저장하고, 운영은 서버가 2대 이상이 될 수 있어 S3를 씁니다. S3 구현은 [#65](https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/issues/65)에서 추가하며, 그 전에는 `prod` 프로필로 앱이 뜨지 않습니다.
 - 이미지를 바꾸는 서비스는 `@Transactional` 안에서 `ImageReplacedEvent(이전 주소)`를 발행합니다. 커밋된 뒤 이전 파일을 지우며, 트랜잭션 밖에서 발행하면 지워지지 않습니다.
 
 ## 모듈 구성 (7개)
