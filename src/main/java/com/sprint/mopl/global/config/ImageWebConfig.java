@@ -16,7 +16,9 @@ public class ImageWebConfig implements WebMvcConfigurer {
     private final String location;
 
     public ImageWebConfig(@Value("${mopl.image.local-disk}") String localDisk) {
-        this.location = "file:" + Path.of(localDisk).toAbsolutePath().normalize() + "/";
+        String uri = Path.of(localDisk).toAbsolutePath().normalize().toUri().toString();
+        // 폴더가 아직 없으면 toUri()가 끝에 /를 붙이지 않는다
+        this.location = uri.endsWith("/") ? uri : uri + "/";
     }
 
     @Override
