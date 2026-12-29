@@ -39,5 +39,5 @@ cp .env.example .env
 - 협업 규칙 및 컨벤션: [CONTRIBUTING.md](./CONTRIBUTING.md)
 - 아키텍처·DB: [아키텍처](./docs/architecture.md) · [DB 스키마](./docs/db/README.md)
 - API 명세: [API 기준본](./docs/api/README.md) · [실시간 규약](./docs/api/realtime.md)
-- 요구사항 안내서: [모두의 플리 안내](https://codeit.notion.site/2a16fd228e8d8110a676fb33f5a0c221)
-- 참고 (코드잇 원본): [Swagger UI](https://project.sb.sprint.learn.codeit.kr/sb/mopl/api/swagger-ui.html)
+- 요구사항: [요구사항 정의서 v4](https://app.notion.com/p/v4-ea8ff2cbac808269892d01467d9394b4)
+- 참고 (코드잇 원본): [모두의 플리 안내](https://codeit.notion.site/2a16fd228e8d8110a676fb33f5a0c221) · [Swagger UI](https://project.sb.sprint.learn.codeit.kr/sb/mopl/api/swagger-ui.html)

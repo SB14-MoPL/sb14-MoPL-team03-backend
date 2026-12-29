@@ -124,7 +124,7 @@ DB `watch_rooms.close_reason` 컬럼과 같은 값을 사용합니다.
 - `SEEK` (`positionMs`): 절대 위치(ms)로 이동합니다(±10초 이동 포함).
 - `ENDED`: 빈 플레이어로 전환하며 방은 유지합니다.
 
-재생 중 클라이언트 기준 위치는 `positionMs + (서버의 현재 시각 - changedAt)`으로 계산하고, 정지·대기 중에는 고정합니다. `serverTime`은 이벤트를 보낸 때의 서버 시각이며 클라이언트가 자기 시계와의 차이를 구하는 데 씁니다. 오차가 3초를 넘으면 보정하며 초기 점검 주기는 5초입니다.
+재생 중 클라이언트 기준 위치는 `positionMs + (서버의 현재 시각 - changedAt)`으로 계산하되 영상 길이를 넘지 않으며, 정지·대기 중에는 고정합니다. `serverTime`은 이벤트를 보낸 때의 서버 시각이며 클라이언트가 자기 시계와의 차이를 구하는 데 씁니다. 오차가 3초를 넘으면 보정하며 초기 점검 주기는 5초입니다.
 
 ### 방 상태 예시
 
@@ -152,7 +152,7 @@ DB `watch_rooms.close_reason` 컬럼과 같은 값을 사용합니다.
 ## SSE (`GET /api/sse`)
 
 - `Authorization: Bearer <token>` 헤더를 보내야 하므로 브라우저 `EventSource` 대신 `fetch` 스트림으로 읽습니다.
-- 알림(`notifications`) 이벤트의 SSE `id`는 `NotificationDto.eventId`(UUID)와 같은 값이며, 중복 제거와 `Last-Event-ID` 재연결 기준에 이 값을 씁니다.
+- 알림(`notifications`) 이벤트의 SSE `id`는 `NotificationDto.eventId`(UUID)와 같은 값이며, 중복 제거에 이 값을 씁니다. 연결이 끊긴 사이의 이벤트를 `Last-Event-ID`로 다시 보낼지는 구현하면서 정합니다.
 - 같은 `id`의 SSE 이벤트는 클라이언트에서 한 번만 처리합니다.
 - `direct-messages` 이벤트에도 다른 이벤트와 겹치지 않는 `id`를 넣습니다. 비우면 클라이언트가 바로 앞 이벤트의 `id`로 읽어 중복으로 버립니다.
 

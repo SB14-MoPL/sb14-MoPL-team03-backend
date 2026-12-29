@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "ask": [
+      "Edit(/src/test/java/com/sprint/mopl/architecture/ArchitectureTest.java)",
+      "Edit(/src/main/resources/db/migration/V1__init_schema.sql)"
+    ],
+    "deny": [
+      "Read(/.env)"
+    ]
+  }
+}
