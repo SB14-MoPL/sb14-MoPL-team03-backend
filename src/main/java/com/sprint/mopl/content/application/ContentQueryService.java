@@ -3,7 +3,12 @@ package com.sprint.mopl.content.application;
 import com.sprint.mopl.content.adapter.infra.ContentRepository;
 import com.sprint.mopl.content.api.port.ContentQueryPort;
 import com.sprint.mopl.content.application.dto.ContentDetailDto;
+import com.sprint.mopl.content.application.dto.ContentDto;
+import com.sprint.mopl.content.application.dto.ContentSearchRequest;
 import com.sprint.mopl.content.domain.Content;
+import com.sprint.mopl.global.common.CursorPageResponse;
+import com.sprint.mopl.global.common.CursorRequest;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +27,32 @@ public class ContentQueryService implements ContentQueryPort {
                 .findByIdAndDeletedAtIsNull(contentId)
                 .orElseThrow(() -> new NoSuchElementException("존재하지 않는 작품입니다."));
 
-        long watcherCount = 0L;
+        long watcherCount = 0L; // 나중에 리펙토링 예정
         return ContentDetailDto.from(content, watcherCount);
+    }
+
+    @Override
+    public CursorPageResponse<ContentDto> getContents(CursorRequest cursorRequest, ContentSearchRequest searchRequest) {
+        List<Content> contents = contentRepository.searchContents(cursorRequest, searchRequest);
+        long totalCount = contentRepository.countContents(searchRequest);
+
+        List<ContentDto> dtoList =
+                contents.stream().map(content -> ContentDto.from(content, 0L)).toList();
+
+        return CursorPageResponse.of(
+                dtoList,
+                cursorRequest.limit(),
+                totalCount,
+                dto -> getCursorValue(dto, searchRequest.getSortBy()),
+                dto -> dto.id(),
+                searchRequest.getSortBy(),
+                cursorRequest.sortDirection());
+    }
+
+    private String getCursorValue(ContentDto dto, String sortBy) {
+        if ("rate".equals(sortBy)) {
+            return String.valueOf(dto.averageRating());
+        }
+        return dto.createdAt().toString();
     }
 }
