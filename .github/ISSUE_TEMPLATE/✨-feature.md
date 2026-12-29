@@ -14,11 +14,11 @@ assignees: ''
 
 ## API
 - `METHOD /api/...`
-- 명세: [Swagger](https://project.sb.sprint.learn.codeit.kr/sb/mopl/api/swagger-ui.html)
+- 명세: [API 기준본](https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/blob/dev/docs/api/README.md)
 
 ## 완료 조건
 - [ ] 
-- [ ] 단위/통합 테스트 작성 (Red-Green-Refactor 단계별 커밋)
+- [ ] 단위/통합 테스트 작성
 - [ ] CodeRabbit + 팀원 1인 이상 Approve 후 Merge
 
 ## 참고

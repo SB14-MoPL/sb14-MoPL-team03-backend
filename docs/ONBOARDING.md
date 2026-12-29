@@ -31,9 +31,9 @@ IntelliJ에서 `Open` → 폴더 선택 → **Gradle 프로젝트로 열기**. �
 **Docker Desktop을 먼저 켭니다.**
 
 - 앱 실행: IntelliJ 상단 실행 목록에서 **MoplApplication (local)** → ▶
-  - 처음 실행하면 MySQL 이미지를 받느라 1~2분 걸립니다.
+  - 처음 실행하면 MySQL과 Redis 이미지를 받느라 1~2분 걸립니다.
   - 확인: http://localhost:8080/actuator/health → `{"status":"UP"}`
-- 전체 테스트: 실행 목록에서 **All Tests** → ▶ (테스트용 DB 컨테이너가 자동으로 뜹니다)
+- 전체 테스트: 실행 목록에서 **All Tests** → ▶ (테스트용 MySQL과 Redis 컨테이너가 자동으로 뜹니다)
 
 터미널을 쓰고 싶다면:
 
@@ -50,42 +50,37 @@ IntelliJ에서 `Open` → 폴더 선택 → **Gradle 프로젝트로 열기**. �
    ```bash
    git checkout dev
    git pull
-   git checkout -b feature/#12-user-signup     # feature/#이슈번호-영문요약
+   git checkout -b feature/#7-user-signup     # feature/#이슈번호-영문요약
    ```
 3. 클래스를 둘 위치는 [패키지 구조와 모듈 경계](../CONTRIBUTING.md#패키지-구조와-모듈-경계)에서 확인합니다.
 
-## 5. 개발 순서 (TDD)
+## 5. 개발하기
 
-한 기능을 아래 세 단계로 나눠 **단계마다 커밋**합니다.
-
-| 단계 | 하는 일 | 커밋 예시 |
-|---|---|---|
-| Red | 실패하는 테스트를 먼저 작성 | `test: 회원가입 이메일 중복 실패 테스트 추가 #12` |
-| Green | 테스트가 통과하는 최소한의 코드 작성 | `feat: 회원가입 이메일 중복 검사 구현 #12` |
-| Refactor | 동작은 그대로 두고 코드 정리 | `refactor: 회원가입 검증 로직 메서드 분리 #12` |
+기능을 구현하면 **테스트를 함께 작성**합니다. TDD는 적용하지 않으며, 작성 순서와 커밋 단위는 정하지 않습니다. 커밋 예시는 [커밋 컨벤션](../CONTRIBUTING.md#커밋-컨벤션)에 있습니다.
 
 - 통합 테스트(실제 DB 필요)는 클래스에 `@IntegrationTest`를 붙입니다. 예시: `src/test/java/com/sprint/mopl/support/IntegrationTestInfraTest.java`
 - 엔티티는 테이블에 맞는 부모 클래스를 상속합니다.
   - `BaseEntity`: 생성 시각만 있는 테이블 (예: 팔로우, 구독)
   - `BaseUpdatableEntity`: 수정 시각도 있는 테이블 (예: 회원, 댓글)
+  - `playlist_items`처럼 열이 달라 그대로 상속할 수 없는 테이블도 있습니다. [DB 안내](./db/README.md#주요-규칙)를 확인합니다.
   - 논리 삭제용 부모 클래스는 없습니다. 필요한 엔티티에 `deletedAt`과 삭제 메서드를 직접 둡니다. (예: 작품, 플레이리스트)
 
 ### 커밋할 때 자동으로 일어나는 일
 
 - **코드 자동 정리**: 커밋 직전에 포매터가 Java 파일을 정리합니다. 따로 할 일은 없습니다.
-- **메시지 검사**: 첫 줄이 `type: 요약 #이슈번호` 형식이 아니면 커밋이 거부됩니다.
+- **메시지 검사**: 첫 줄이 `type: 요약` 형식이 아니면 커밋이 거부됩니다. `#이슈번호`가 없으면 경고만 나옵니다.
   - type: `feat` `fix` `refactor` `test` `docs` `chore` `style` `infra`
 
 ## 6. PR 올리기
 
 ```bash
 ./gradlew build                          # 로컬에서 먼저 통과 확인
-git push -u origin feature/#12-user-signup
+git push -u origin feature/#7-user-signup
 ```
 
 GitHub에서 **Compare & pull request** → base가 `dev`인지 확인 → 템플릿을 채웁니다.
 
-- 본문에 `close #12`를 적으면 머지될 때 이슈가 자동으로 닫힙니다.
+- 본문에 `close #7`를 적으면 머지될 때 이슈가 자동으로 닫힙니다.
 - 아직 작업 중이면 **Draft**로 엽니다.
 - PR을 열면 자동으로:
   - CI가 빌드·테스트를 돌리고 커버리지를 코멘트로 남깁니다. ❌가 뜨면 `Details`에서 원인을 확인합니다.
@@ -100,10 +95,10 @@ GitHub에서 **Compare & pull request** → base가 `dev`인지 확인 → 템�
 - 머지 후 원격 브랜치는 자동 삭제됩니다. 로컬도 정리합니다.
   ```bash
   git checkout dev && git pull
-  git branch -d feature/#12-user-signup
+  git branch -d feature/#7-user-signup
   ```
 
-> 이슈는 `close #12`가 적힌 PR이 기본 브랜치(`dev`)에 머지될 때 자동으로 닫힙니다.
+> 이슈는 `close #7`가 적힌 PR이 기본 브랜치(`dev`)에 머지될 때 자동으로 닫힙니다.
 
 ### dev가 바뀌어 충돌이 났다면
 
@@ -123,8 +118,8 @@ git push
 | 증상 | 해결 |
 |---|---|
 | `Cannot connect to the Docker daemon` | Docker Desktop을 켜고 다시 실행 |
-| 앱 실행 시 DB 연결 실패, health가 `DOWN` | MySQL 컨테이너가 정상적으로 뜨지 않은 상태. `docker compose down` 후 다시 실행 |
-| 포트 3306 사용 중 | 로컬에 설치된 MySQL이나 다른 프로젝트의 컨테이너를 종료 (`docker ps`로 확인) |
+| 앱 실행 시 DB나 Redis 연결 실패, health가 `DOWN` | MySQL이나 Redis 컨테이너가 정상적으로 뜨지 않은 상태. `docker compose down` 후 다시 실행 |
+| 포트 3306 또는 6379 사용 중 | 로컬에 설치된 MySQL, Redis나 다른 프로젝트의 컨테이너를 종료 (`docker ps`로 확인) |
 | 커밋이 `커밋 메시지 형식이 맞지 않습니다`로 거부됨 | 첫 줄을 `feat: 요약 #이슈번호` 형식으로 |
 | CI에서 `spotlessCheck` 실패 | `./gradlew spotlessApply` 후 커밋 |
 | push가 `[pre-push] 포맷 또는 컴파일 오류`로 거부됨 | `./gradlew spotlessApply` 후 수정 커밋 |
@@ -138,5 +133,5 @@ git push
 - [개발 규칙](../CONTRIBUTING.md)
 - [아키텍처](./architecture.md) · [DB 스키마](./db/README.md)
 - [API 명세](./api/README.md) · [실시간 규약](./api/realtime.md)
-- [요구사항](https://codeit.notion.site/2a16fd228e8d8110a676fb33f5a0c221)
-- 참고 (코드잇 원본): [Swagger UI](https://project.sb.sprint.learn.codeit.kr/sb/mopl/api/swagger-ui.html)
+- [요구사항 정의서 v4](https://app.notion.com/p/v4-ea8ff2cbac808269892d01467d9394b4)
+- 참고 (코드잇 원본): [모두의 플리 안내](https://codeit.notion.site/2a16fd228e8d8110a676fb33f5a0c221) · [Swagger UI](https://project.sb.sprint.learn.codeit.kr/sb/mopl/api/swagger-ui.html)

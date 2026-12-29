@@ -10,6 +10,7 @@
 | `dev` | 개발 통합 브랜치 (기본 브랜치) | `feature/*`, `fix/*` PR | **Merge commit** (일반 머지) |
 | `feature/#이슈번호-기능` | 기능 개발 | → `dev` | Merge commit |
 | `fix/#이슈번호-내용` | 버그 수정 | → `dev` | Merge commit |
+| `refactor/` `test/` `docs/` `chore/` `infra/` + `#이슈번호-내용` | 해당 유형의 작업 | → `dev` | Merge commit |
 | `hotfix/#이슈번호-내용` | 배포 후 긴급 수정 | → `dev` 및 `main` | Merge commit |
 
 - `dev`·`main` 보호 규칙: PR 필수, CI `build`(포맷·테스트·ArchUnit) 통과 필수, **CodeRabbit 자동 리뷰 + 팀원 1인 이상 Approve** 필수.
@@ -17,7 +18,7 @@
 ## 작업 흐름
 
 1. 이슈를 자신에게 할당하고 `dev` 최신 커밋에서 브랜치를 생성합니다.
-2. TDD(Red → Green → Refactor) 단계마다 커밋을 남깁니다.
+2. 기능을 구현하면 테스트를 함께 작성합니다. TDD는 적용하지 않으며, 작성 순서와 커밋 단위는 정하지 않습니다.
 3. `dev`로 PR을 열고 본문에 `close #이슈번호`를 적습니다.
 4. CI 통과, CodeRabbit 코멘트 확인, 팀원 1인 이상 Approve 후 **Create a merge commit**으로 병합합니다.
 
@@ -52,18 +53,18 @@
 | `style` | 포맷 변경 (코드 동작 변경 없음) |
 | `infra` | CI/CD·배포 |
 
-TDD 커밋 예시:
+커밋 예시:
 
 ```text
-test: 회원가입 이메일 중복 실패 테스트 추가 #12      ← Red
-feat: 회원가입 이메일 중복 검사 구현 #12            ← Green
-refactor: 회원가입 검증 로직 메서드 분리 #12        ← Refactor
+feat: 회원가입 이메일 중복 검사 구현 #7
+test: 회원가입 이메일 중복 실패 테스트 추가 #7
+refactor: 회원가입 검증 로직 메서드 분리 #7
 ```
 
 ## 이슈 규칙
 
 - 제목 형식: `[Feat] 회원가입`, `[Fix] ...`, `[Chore] ...`
-- 라벨: 유형(`feat` `fix` `refactor` `test` `docs` `chore` `style` `infra` `adr`)
+- 라벨: 유형(`feat` `fix` `bug` `refactor` `test` `docs` `chore` `style` `infra` `adr`)
 
 ## 패키지 구조와 모듈 경계
 
@@ -87,13 +88,13 @@ com.sprint.mopl
 
 ```bash
 cp .env.example .env
-./gradlew bootRun      # Docker Desktop 실행 필요 (MySQL 8.4 자동 기동)
+./gradlew bootRun      # Docker Desktop 실행 필요 (MySQL 8.4, Redis 7.2 자동 기동)
 ./gradlew clean build                     # 포맷 + 테스트 + ArchUnit + JaCoCo 리포트
 ./gradlew clean build -PenforceCoverage   # (선택) 커버리지 80% 이상 강제 검증 포함
 ```
 
-- 로컬에서 `compose.yaml` 대신 외부 DB(`.env`)를 쓰려면 `--spring.docker.compose.enabled=false` 옵션으로 실행합니다.
-- Redis는 로그인 세션·시청룸 참여와 재생·공개 채팅에 쓰기로 했고, 의존성과 compose 설정은 아직 추가하지 않았습니다.
+- 로컬에서 `compose.yaml` 대신 외부 DB와 Redis(`.env`)를 쓰려면 `--spring.docker.compose.enabled=false` 옵션으로 실행합니다.
+- Redis는 로그인 세션·시청룸 참여와 재생·공개 채팅에 씁니다. 키 이름은 직접 적지 않고 `global.common.RedisKeys`로 만들며, 기준은 [Redis 키 표](./docs/architecture.md#redis-키-표)입니다.
 - `SB14-MoPL/sb14-MoPL-team03-frontend` (`dev` 커밋 `f70356b`)에서 `npm ci && npm run build` 후 생성된 `dist/` 내용으로 `src/main/resources/static/` 폴더를 통째로 교체하며, 앱을 켜면 http://localhost:8080 에서 바로 열립니다.
 
 ## DB 마이그레이션 (Flyway)
@@ -109,12 +110,12 @@ cp .env.example .env
 PR을 올리기 전에 확인합니다.
 
 - [ ] 요청·응답 DTO 이름과 필드가 [API 명세](./docs/api/README.md)와 같다
-- [ ] 엔티티는 용도에 맞는 부모를 상속한다: 수정 시각 불필요 `BaseEntity`, 수정 시각 필요 `BaseUpdatableEntity`. 논리 삭제가 필요하면 엔티티에 `deletedAt`을 직접 둔다
+- [ ] 엔티티는 용도에 맞는 부모를 상속한다: 수정 시각 불필요 `BaseEntity`, 수정 시각 필요 `BaseUpdatableEntity`. 논리 삭제가 필요하면 엔티티에 `deletedAt`을 직접 둔다. 열이 달라 그대로 상속할 수 없는 테이블은 [DB 안내](./docs/db/README.md#주요-규칙)를 본다
 - [ ] 목록 조회는 `CursorRequest`·`CursorPageResponse`를 사용했다
 - [ ] 다른 모듈은 `api` 패키지로만 사용했다
 - [ ] 다른 모듈의 Aggregate는 객체가 아닌 ID로 참조했다
 - [ ] 논리 삭제 대상 조회에서 `deletedAt is null` 조건을 걸었다
-- [ ] 테스트를 Red → Green → Refactor 커밋으로 남겼다
+- [ ] 구현한 기능의 테스트를 작성했다
 - [ ] `./gradlew build`가 로컬에서 통과한다
 
 ## 코드 컨벤션

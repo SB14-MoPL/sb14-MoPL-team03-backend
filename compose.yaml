@@ -1,4 +1,4 @@
-# 로컬 개발용 MySQL. ./gradlew bootRun 실행 시 spring-boot-docker-compose가 자동으로 띄웁니다.
+# 로컬 개발용 MySQL과 Redis. ./gradlew bootRun 실행 시 spring-boot-docker-compose가 자동으로 띄웁니다.
 # 수동 실행: docker compose up -d
 services:
   mysql:
@@ -19,6 +19,17 @@ services:
       - mopl-mysql:/var/lib/mysql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "mopl", "-pmopl"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: redis:7.2   # 운영 ElastiCache(Redis 7.1 이하 또는 Valkey 7.2 이상)와 비슷하게 맞춘다
+    container_name: mopl-redis
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 15

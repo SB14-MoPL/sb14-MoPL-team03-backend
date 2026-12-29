@@ -68,7 +68,7 @@ flowchart LR
 | `9` 외부 서비스 | 필요할 때만 메일, 작품 수집(TMDB·The Sports DB), 소셜 로그인, 이미지 저장소를 호출합니다. |
 | `10` 유튜브 | 브라우저가 영상을 직접 재생하며 서버를 거치지 않고, 서버는 링크 확인만 합니다. |
 
-- 점선 테두리 상자(`Nginx`, `서버 2`, `Kafka`, `Elasticsearch`, `Google · Kakao`)는 심화 기능으로 현재 기본 구성에는 아직 없습니다.
+- 점선 테두리 상자(`Nginx`, `서버 2`, `Kafka`, `Elasticsearch`, `Google · Kakao`)는 심화 기능으로 현재 기본 구성에는 아직 없습니다. Redis는 기본 구성에 포함되어 있으며, 로컬과 테스트에서는 운영에서 쓸 ElastiCache와 맞추려고 `redis:7.2`를 씁니다.
 
 ## 모듈 구성 (7개)
 
@@ -124,15 +124,17 @@ flowchart LR
     Infra["adapter/infra"] --> App
     App --> Domain["domain"]
     App --> Api["api · api/port · api/event"]
+    App -.->|"조회용"| Infra
+    Domain -.->|"이벤트 발행"| Api
     Infra -.->|"~View 반환"| AppDto["application/dto"]
 ```
 
-- 모듈 내부: `adapter` → `application` → `domain` (`adapter/infra`는 `application/dto`의 `~View`를 반환할 수 있습니다.)
+- 모듈 내부: `adapter` → `application` → `domain` (`adapter/infra`는 `application/dto`의 `~View`를 반환할 수 있습니다.) `application`은 조회용 `adapter/infra`(`~QueryRepository`)를 직접 쓸 수 있고, `domain`은 자기 모듈의 `api/event`에 있는 이벤트를 발행할 수 있습니다.
 - 모듈 간: 다른 모듈은 대상 모듈의 `api`, `api/port`, `api/event`만 참조합니다(아래 조회용 조인 예외 제외).
 - 애그리거트 간 참조: 같은 모듈 안의 애그리거트끼리는 객체로 직접 참조할 수 있고(예: `content` 모듈의 `Review` → `Content`), 다른 모듈의 애그리거트는 객체로 참조하지 않고 ID로 가집니다.
-- 조회용 조인 예외: 읽기 전용 조회(`~QueryRepository`)는 다른 모듈의 테이블을 조인할 수 있으며 패키지 순환 검사 대상에서 뺍니다(쓰기 코드에는 적용하지 않으며, 첫 조회용 조인을 추가할 때 `ArchitectureTest`에 예외를 넣습니다).
+- 조회용 조인 예외: 읽기 전용 조회(`~QueryRepository`)는 다른 모듈의 테이블을 조인할 수 있으며 모듈 경계 검사와 순환 검사 대상에서 뺍니다(쓰기 코드에는 적용하지 않으며, 첫 조회용 조인을 추가할 때 `ArchitectureTest`에 예외를 넣습니다).
 - 외래 키 미사용: DB 외래 키 제약은 두지 않으며, 참조 대상의 존재와 삭제 정합성은 애플리케이션 코드에서 확인합니다.
-- 작품 삭제 처리: 작품을 삭제하면 `Content` 엔티티가 `ContentDeletedEvent`를 발행하고 `playlist`와 `watch`가 `adapter/listener/`에서 받아 처리합니다. 리뷰는 같은 `content` 모듈 안에 있어 직접 숨기며, 이를 통해 `content`가 `playlist`와 `watch`를 참조하지 않아 모듈 간 순환 의존이 생기지 않습니다.
+- 작품 삭제 처리: 작품을 삭제하면 `Content` 엔티티가 `ContentDeletedEvent`를 발행하고 `playlist`와 `watch`가 `adapter/listener/`에서 받아 처리합니다. 리뷰는 같은 `content` 모듈 안에 있어 직접 숨기며, `content`가 `playlist`와 `watch`를 부르지 않으므로 작품 삭제 때문에 순환 의존이 생기지는 않습니다. 작품 목록에 보여줄 시청 인원을 조회하는 방법은 구현하면서 정합니다([도메인 문서 안내](./domain/README.md#여러-모듈이-함께-정할-것)).
 - `global`: 도메인 패키지에 의존하지 않으며, 최상위 패키지 간 순환 의존은 조회용 조인(`~QueryRepository`) 예외를 제외하고 허용하지 않습니다(`ArchitectureTest`로 검증).
 
 ## 네이밍 규칙
@@ -143,7 +145,7 @@ flowchart LR
 | 공개 인터페이스 | `~CommandPort`(변경), `~QueryPort`(조회)<br>`api/port/` 위치, `application` 서비스가 구현 | `PlaylistCommandPort`<br>`PlaylistQueryPort` |
 | 공개 DTO | `~Summary` | `PlaylistSummary` |
 | 도메인 이벤트 | 과거형 + `Event` | `PlaylistCreatedEvent` |
-| 서비스 | 쓰기 `~CommandService`, 읽기 `~QueryService` (인터페이스 없음)<br>타 모듈·외부 API 조율 시 `~ApplicationService` | `PlaylistCommandService`<br>`PlaylistQueryService`<br>`PlaylistApplicationService` |
+| 서비스 | 쓰기 `~CommandService`, 읽기 `~QueryService` (서비스마다 인터페이스를 만들지 않으며, 다른 모듈에 공개하는 기능만 Port를 구현)<br>타 모듈·외부 API 조율 시 `~ApplicationService` | `PlaylistCommandService`<br>`PlaylistQueryService`<br>`PlaylistApplicationService` |
 | 커맨드 | `application/command/` 아래 `~Command` | `CreatePlaylistCommand` |
 | 저장소 | 쓰기 JPA `~Repository`, 읽기 전용 `~QueryRepository` | `PlaylistRepository`, `PlaylistQueryRepository` |
 | 웹 DTO | `~Request`, `~Response` | `PlaylistCreateRequest`, `PlaylistResponse` |
@@ -204,6 +206,8 @@ src/main/java/com/sprint/mopl/
 
 ### Redis 키 표
 
+키 이름은 `global.common.RedisKeys`에서만 만듭니다. 키를 추가하거나 바꾸면 이 표와 `RedisKeys`를 함께 고칩니다.
+
 | 사용처 | 키 | 저장 필드 | 규칙 |
 |---|---|---|---|
 | 로그인 세션 | `session:{userId}` | 세션 ID, 토큰 버전, 갱신 토큰 해시, 만료 시각 | 회원당 1개. 재로그인·잠금·권한 변경 시 이전 연결 종료 |
@@ -221,3 +225,4 @@ src/main/java/com/sprint/mopl/
 ## 구현하면서 정할 것
 
 - 다중 서버 간 실시간 전달 방식(`서버 1 ↔ 서버 2`)과 이미지 저장소 위치는 구현하면서 정합니다.
+- 모듈별로 남겨 둔 것은 [도메인 문서](./domain/README.md)의 각 문서에 있는 ‘정하지 않은 것’에 있습니다.

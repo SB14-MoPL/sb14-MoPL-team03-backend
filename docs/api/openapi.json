@@ -258,7 +258,7 @@
           "알림"
         ],
         "summary": "실시간 알림과 닫힌 대화의 DM",
-        "description": "**S03 · S04**　notifications → NotificationDto, direct-messages → DirectMessageDto. 알림(notifications) 이벤트의 SSE id는 NotificationDto.eventId(UUID)와 같은 값이며, 중복 제거와 Last-Event-ID 재연결 기준에 이 값을 씁니다. 연결 복구 시 목록을 재조회합니다.",
+        "description": "**S03 · S04**　notifications → NotificationDto, direct-messages → DirectMessageDto. 알림(notifications) 이벤트의 SSE id는 NotificationDto.eventId(UUID)와 같은 값이며, 중복 제거에 이 값을 씁니다. 끊긴 사이의 이벤트를 Last-Event-ID로 다시 보낼지는 구현하면서 정합니다. 연결 복구 시 목록을 재조회합니다.",
         "operationId": "subscribe",
         "parameters": [
           {
@@ -344,7 +344,8 @@
             "required": false,
             "schema": {
               "type": "string",
-              "description": "이메일"
+              "description": "이메일",
+              "maxLength": 50
             }
           },
           {
