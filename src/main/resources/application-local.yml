@@ -41,3 +41,7 @@ spring:
 logging:
   level:
     com.sprint.mopl: debug
+
+mopl:
+  image:
+    local-disk: ./uploads

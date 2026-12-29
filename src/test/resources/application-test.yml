@@ -11,3 +11,7 @@ spring:
   docker:
     compose:
       enabled: false
+
+mopl:
+  image:
+    local-disk: ./build/test-uploads
