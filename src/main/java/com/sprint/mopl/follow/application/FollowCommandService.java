@@ -27,6 +27,7 @@ public class FollowCommandService {
         // 1. 팔로우할 수 있는 상대인지 확인한다 — 자기 자신은 Follow가 거절한다
         Follow follow = Follow.create(followerId, followeeId);
         validateFolloweeExists(followeeId);
+        validateFolloweeNotLocked(followeeId);
         validateNotFollowing(followerId, followeeId);
 
         // 2. 팔로우를 저장한다
@@ -54,6 +55,12 @@ public class FollowCommandService {
     private void validateFolloweeExists(UUID followeeId) {
         if (!userQueryPort.existsById(followeeId)) {
             throw new MoplException(FollowErrorCode.FOLLOWEE_NOT_FOUND);
+        }
+    }
+
+    private void validateFolloweeNotLocked(UUID followeeId) {
+        if (userQueryPort.isLocked(followeeId)) {
+            throw new MoplException(FollowErrorCode.FOLLOWEE_LOCKED);
         }
     }
 

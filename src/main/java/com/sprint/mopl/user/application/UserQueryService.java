@@ -18,4 +18,10 @@ public class UserQueryService implements UserQueryPort {
     public boolean existsById(UUID userId) {
         return userRepository.existsById(userId);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isLocked(UUID userId) {
+        return userRepository.existsByIdAndLockedTrue(userId);
+    }
 }

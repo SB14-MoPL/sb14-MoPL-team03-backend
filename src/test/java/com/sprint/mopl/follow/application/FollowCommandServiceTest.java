@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /** 동시 요청은 서로 다른 트랜잭션이어야 하므로 @Transactional을 쓰지 않고 직접 지운다. */
 @IntegrationTest
@@ -80,6 +81,19 @@ class FollowCommandServiceTest {
     }
 
     @Test
+    @DisplayName("잠긴 회원은 새로 팔로우할 수 없지만, 이미 한 팔로우는 남고 취소할 수 있다")
+    void followLockedMember() {
+        UUID followId = followCommandService.follow(woody, buzz).getId();
+        lock(buzz);
+
+        assertError(() -> followCommandService.follow(woody, buzz), FollowErrorCode.FOLLOWEE_LOCKED);
+        assertThat(followRepository.existsById(followId)).isTrue();
+
+        followCommandService.unfollow(woody, followId);
+        assertThat(followRepository.existsById(followId)).isFalse();
+    }
+
+    @Test
     @DisplayName("동시에 두 번 팔로우해도 팔로우와 이벤트는 하나다")
     void followConcurrently() throws Exception {
         CyclicBarrier startTogether = new CyclicBarrier(2);
@@ -119,6 +133,13 @@ class FollowCommandServiceTest {
 
     private UUID saveUser(String email, String name) {
         return userRepository.saveAndFlush(User.create(email, name, "hash")).getId();
+    }
+
+    // TODO #17: 잠금 기능이 생기면 바꾼다
+    private void lock(UUID userId) {
+        User user = userRepository.findById(userId).orElseThrow();
+        ReflectionTestUtils.setField(user, "locked", true);
+        userRepository.saveAndFlush(user);
     }
 
     private void assertError(ThrowingCallable request, FollowErrorCode errorCode) {
