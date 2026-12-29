@@ -88,13 +88,13 @@ com.sprint.mopl
 
 ```bash
 cp .env.example .env
-./gradlew bootRun      # Docker Desktop 실행 필요 (MySQL 8.4 자동 기동)
+./gradlew bootRun      # Docker Desktop 실행 필요 (MySQL 8.4, Redis 7.2 자동 기동)
 ./gradlew clean build                     # 포맷 + 테스트 + ArchUnit + JaCoCo 리포트
 ./gradlew clean build -PenforceCoverage   # (선택) 커버리지 80% 이상 강제 검증 포함
 ```
 
-- 로컬에서 `compose.yaml` 대신 외부 DB(`.env`)를 쓰려면 `--spring.docker.compose.enabled=false` 옵션으로 실행합니다.
-- Redis는 로그인 세션·시청룸 참여와 재생·공개 채팅에 쓰기로 했고, 의존성과 compose 설정은 아직 추가하지 않았습니다.
+- 로컬에서 `compose.yaml` 대신 외부 DB와 Redis(`.env`)를 쓰려면 `--spring.docker.compose.enabled=false` 옵션으로 실행합니다.
+- Redis는 로그인 세션·시청룸 참여와 재생·공개 채팅에 씁니다. 키 이름은 직접 적지 않고 `global.common.RedisKeys`로 만들며, 기준은 [Redis 키 표](./docs/architecture.md#redis-키-표)입니다.
 - `SB14-MoPL/sb14-MoPL-team03-frontend` (`dev` 커밋 `f70356b`)에서 `npm ci && npm run build` 후 생성된 `dist/` 내용으로 `src/main/resources/static/` 폴더를 통째로 교체하며, 앱을 켜면 http://localhost:8080 에서 바로 열립니다.
 
 ## DB 마이그레이션 (Flyway)
