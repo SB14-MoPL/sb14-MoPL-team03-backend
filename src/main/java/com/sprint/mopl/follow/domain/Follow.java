@@ -34,4 +34,8 @@ public class Follow extends BaseEntity {
         follow.followeeId = followeeId;
         return follow;
     }
+
+    public boolean isStartedBy(UUID memberId) {
+        return followerId.equals(memberId);
+    }
 }
