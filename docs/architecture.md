@@ -89,6 +89,7 @@ flowchart LR
 - `api/`: 다른 모듈에 공개하는 포트 인터페이스(`api/port/`의 `~CommandPort`, `~QueryPort`), 공개 DTO(`~Summary`), 도메인 이벤트(`api/event/`)
 - `adapter/web/`: REST 컨트롤러, STOMP·SSE 컨트롤러, 요청·응답 DTO(`~Request`, `~Response`)
 - `adapter/listener/`: 다른 모듈 이벤트를 구독하는 리스너
+- `adapter/batch/`: 배치 작업 설정과 정해진 시각에 실행하는 스케줄러. 대량 삭제처럼 저장소만 쓰는 작업은 `adapter/infra`를 바로 쓸 수 있습니다.
 - `adapter/infra/`: 조회 전용 리포지터리(`~QueryRepository`), Redis 저장소, 외부 API 연동
 - `application/`: 유스케이스 서비스(`~CommandService`, `~QueryService`, 조율용 `~ApplicationService`), 커맨드(`~Command`), 조회 결과 DTO(`application/dto/`의 `~View`)
 - `domain/`: 애그리거트 루트·내부 엔티티·값 객체, 쓰기 JPA 저장소(`~Repository`), 모듈 에러 코드(`~ErrorCode`)
@@ -121,7 +122,9 @@ flowchart TB
 flowchart LR
     Web["adapter/web"] --> App["application"]
     Listener["adapter/listener"] --> App
+    Batch["adapter/batch"] --> App
     Infra["adapter/infra"] --> App
+    Batch --> Infra
     App --> Domain["domain"]
     App --> Api["api · api/port · api/event"]
     App -.->|"조회용"| Infra

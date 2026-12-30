@@ -71,7 +71,7 @@ refactor: 회원가입 검증 로직 메서드 분리 #7
 ```text
 com.sprint.mopl
 ├── global/             common · config · exception · metric · web (도메인 로직 금지)
-└── <module>/           api · adapter/{web, listener, infra} · application · domain
+└── <module>/           api · adapter/{web, listener, batch, infra} · application · domain
 ```
 
 - 모듈 목록, 네이밍, 의존 방향은 [아키텍처 문서](./docs/architecture.md)를 따릅니다.
