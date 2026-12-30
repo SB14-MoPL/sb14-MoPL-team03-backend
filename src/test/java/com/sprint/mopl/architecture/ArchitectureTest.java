@@ -1,12 +1,17 @@
 package com.sprint.mopl.architecture;
 
 import static com.tngtech.archunit.base.DescribedPredicate.alwaysTrue;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideOutsideOfPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.simpleNameEndingWith;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
+import com.querydsl.core.types.dsl.EntityPathBase;
+import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -26,12 +31,18 @@ import org.junit.jupiter.api.Test;
  *   <li>모듈 간 순환 의존을 금지한다.</li>
  * </ul>
  *
- * <p>읽기 전용 {@code ~QueryRepository}가 다른 모듈의 테이블을 조인하는 것은 허용한다. 첫 조인을 추가할 때 모듈 경계와 순환 규칙에
- * 예외를 넣는다.
+ * <p>읽기 전용 {@code ~QueryRepository}가 다른 모듈의 테이블을 조인하는 것은 허용한다. 모듈 경계와 순환 규칙에서 {@code ~QueryRepository}가
+ * 다른 모듈의 QueryDSL Q클래스를 쓰는 것만 예외로 둔다.
  */
 class ArchitectureTest {
 
     private static final String ROOT = "com.sprint.mopl";
+
+    /** 조회용 조인 예외: 읽기 전용 {@code ~QueryRepository}는 다른 모듈의 Q클래스를 쓸 수 있다. */
+    private static final DescribedPredicate<JavaClass> QUERY_REPOSITORY =
+            resideInAPackage(ROOT + ".*.adapter.infra..").and(simpleNameEndingWith("QueryRepository"));
+
+    private static final DescribedPredicate<JavaClass> QUERYDSL_ENTITY = assignableTo(EntityPathBase.class);
 
     private static JavaClasses importedClasses;
 
@@ -49,6 +60,7 @@ class ArchitectureTest {
                 .should()
                 .notDependOnEachOther()
                 .ignoreDependency(alwaysTrue(), resideInAnyPackage(ROOT + ".global..", ROOT + ".*.api.."))
+                .ignoreDependency(QUERY_REPOSITORY, QUERYDSL_ENTITY)
                 .allowEmptyShould(true)
                 .check(importedClasses);
     }
@@ -109,6 +121,7 @@ class ArchitectureTest {
         slices().matching(ROOT + ".(*)..")
                 .should()
                 .beFreeOfCycles()
+                .ignoreDependency(QUERY_REPOSITORY, QUERYDSL_ENTITY)
                 .allowEmptyShould(true)
                 .check(importedClasses);
     }

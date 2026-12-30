@@ -1,9 +1,9 @@
 package com.sprint.mopl.notification.application.dto;
 
 import com.sprint.mopl.global.common.CursorRequest;
+import com.sprint.mopl.global.common.InstantParser;
 import com.sprint.mopl.global.exception.CommonErrorCode;
 import com.sprint.mopl.global.exception.MoplException;
-import com.sprint.mopl.notification.domain.UpdatedAtParser;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.Map;
@@ -24,7 +24,7 @@ public record NotificationCursor(Instant updatedAt, UUID id) {
             throw invalidCursor();
         }
         try {
-            return new NotificationCursor(UpdatedAtParser.parse(request.cursor()), request.idAfter());
+            return new NotificationCursor(InstantParser.parse(request.cursor()), request.idAfter());
         } catch (DateTimeParseException e) {
             throw invalidCursor();
         }
