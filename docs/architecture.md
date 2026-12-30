@@ -32,7 +32,7 @@ flowchart LR
         Catalog["TMDB · The Sports DB<br/>(자정 수집)"]
         Mail["메일 (임시 비밀번호)"]
         OAuth["Google · Kakao<br/>(소셜 로그인)"]:::adv
-        ImgStorage["이미지 저장소<br/>(위치 미정)"]:::tbd
+        ImgStorage["이미지 저장소<br/>(로컬 폴더, 운영은 S3 예정)"]
     end
 
     Browser <-->|"1 HTTP · 2 WS /ws"| Nginx
@@ -52,7 +52,6 @@ flowchart LR
     Browser -->|"10 영상 재생"| YT
 
     classDef adv stroke-dasharray: 6 4
-    classDef tbd stroke-dasharray: 2 3
 ```
 
 | 구간 | 역할 |
@@ -69,6 +68,8 @@ flowchart LR
 | `10` 유튜브 | 브라우저가 영상을 직접 재생하며 서버를 거치지 않고, 서버는 링크 확인만 합니다. |
 
 - 점선 테두리 상자(`Nginx`, `서버 2`, `Kafka`, `Elasticsearch`, `Google · Kakao`)는 심화 기능으로 현재 기본 구성에는 아직 없습니다. Redis는 기본 구성에 포함되어 있으며, 로컬과 테스트에서는 운영에서 쓸 ElastiCache와 맞추려고 `redis:7.2`를 씁니다.
+- 이미지는 `global.storage`의 `ImageService`로 올립니다. 로컬과 테스트는 서버 폴더에 저장하고, 운영은 서버가 2대 이상이 될 수 있어 S3를 씁니다. S3 구현은 [#65](https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/issues/65)에서 추가하며, 그 전에는 `prod` 프로필로 앱이 뜨지 않습니다.
+- 이미지를 바꾸는 서비스는 `@Transactional` 안에서 `ImageReplacedEvent(이전 주소)`를 발행합니다. 커밋된 뒤 이전 파일을 지우며, 트랜잭션 밖에서 발행하면 지워지지 않습니다.
 
 ## 모듈 구성 (7개)
 
@@ -89,6 +90,7 @@ flowchart LR
 - `api/`: 다른 모듈에 공개하는 포트 인터페이스(`api/port/`의 `~CommandPort`, `~QueryPort`), 공개 DTO(`~Summary`), 도메인 이벤트(`api/event/`)
 - `adapter/web/`: REST 컨트롤러, STOMP·SSE 컨트롤러, 요청·응답 DTO(`~Request`, `~Response`)
 - `adapter/listener/`: 다른 모듈 이벤트를 구독하는 리스너
+- `adapter/batch/`: 배치 작업 설정과 정해진 시각에 실행하는 스케줄러. 대량 삭제처럼 저장소만 쓰는 작업은 `adapter/infra`를 바로 쓸 수 있습니다.
 - `adapter/infra/`: 조회 전용 리포지터리(`~QueryRepository`), Redis 저장소, 외부 API 연동
 - `application/`: 유스케이스 서비스(`~CommandService`, `~QueryService`, 조율용 `~ApplicationService`), 커맨드(`~Command`), 조회 결과 DTO(`application/dto/`의 `~View`)
 - `domain/`: 애그리거트 루트·내부 엔티티·값 객체, 쓰기 JPA 저장소(`~Repository`), 모듈 에러 코드(`~ErrorCode`)
@@ -121,7 +123,9 @@ flowchart TB
 flowchart LR
     Web["adapter/web"] --> App["application"]
     Listener["adapter/listener"] --> App
+    Batch["adapter/batch"] --> App
     Infra["adapter/infra"] --> App
+    Batch --> Infra
     App --> Domain["domain"]
     App --> Api["api · api/port · api/event"]
     App -.->|"조회용"| Infra
@@ -224,5 +228,5 @@ src/main/java/com/sprint/mopl/
 
 ## 구현하면서 정할 것
 
-- 다중 서버 간 실시간 전달 방식(`서버 1 ↔ 서버 2`)과 이미지 저장소 위치는 구현하면서 정합니다.
+- 다중 서버 간 실시간 전달 방식(`서버 1 ↔ 서버 2`)은 구현하면서 정합니다.
 - 모듈별로 남겨 둔 것은 [도메인 문서](./domain/README.md)의 각 문서에 있는 ‘정하지 않은 것’에 있습니다.

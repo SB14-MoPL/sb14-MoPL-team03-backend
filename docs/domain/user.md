@@ -65,7 +65,7 @@ classDiagram
 | 회원의 화면 | 조회 | 프로필 |
 | 관리자의 화면 | 명령 | 권한 변경, 잠금과 잠금 해제 |
 | 관리자의 화면 | 조회 | 이름이나 이메일로 회원 찾기 |
-| [플레이리스트](./playlist.md), [시청룸](./watch.md), [대화](./chat.md), [팔로우](./follow.md) | 조회 | 회원이 있는지, 이름과 사진 |
+| [플레이리스트](./playlist.md), [시청룸](./watch.md), [대화](./chat.md), [팔로우](./follow.md) | 조회 | 회원이 있는지, 잠겼는지, 이름과 사진 |
 
 ## 업무 규칙 (Business Decisions)
 
@@ -90,6 +90,7 @@ classDiagram
 - 관리자만 회원을 찾고 권한과 잠금을 바꾼다. 본인의 권한과 잠금은 바꿀 수 없다. (U01, [#16], [#17])
 - 잠그거나 권한을 바꾸면 바로 로그아웃시키고 연결을 끊는다. 30초 대기는 없다. (U01, W06, [#17])
 - 잠긴 회원은 잠금을 풀어야 다시 로그인할 수 있다. (U01, [#8], [#17])
+- 잠긴 회원에게는 새로 팔로우하거나 쪽지를 보낼 수 없다. 이미 있는 글, 대화, 팔로우는 숨기거나 지우지 않는다. ([#12], [#34])
 - 권한이 실제로 바뀌면 당사자에게 알린다. 이미 같은 권한이면 세션을 유지하고 알리지 않는다. 잠금은 알림이 없다. (S04, [#17])
 - 방 종료가 실패해도 권한과 잠금 변경은 남는다. (U01, W06, [#17])
 
@@ -104,6 +105,8 @@ classDiagram
 **프로필과 소셜 로그인**
 
 - 이름과 사진은 본인만 바꾼다. 보낸 값만 바뀐다. (S01, [#18])
+- 프로필 사진은 JPG·PNG·WebP, 5MB까지다. 확장자가 아니라 파일 내용으로 확인하고, 어긋나면 400으로 거절한다. 형식과 크기는 #6에서 Miro 추천대로 정했고 팀 확인을 받는 중이다. (S01, [#6], [Miro 10-1])
+- 사진을 바꾸면 커밋된 뒤 이전 파일을 지운다. (S01, [#6], [#18])
 - 프로필에 이메일을 넣지 않는다. 다른 회원도 볼 수 있기 때문이다. (S01, [#18])
 - 소셜 회원은 제공자와 `subject`로 찾는다. 같은 이메일의 기존 회원과 자동으로 합치지 않고, 기존 방법으로 로그인하라고 안내한다. (U04 심화, [#41])
 - 카카오에서 이메일을 받지 못하면 원안의 대체 주소 규칙을 쓴다. 로그인에 실패하면 `error`와 `error_message`를 로그인 화면에 전달한다. (U04 심화, [#41])
@@ -147,7 +150,6 @@ classDiagram
 - 본인의 권한·잠금을 바꾸려 할 때의 응답 코드. API 문서에 403과 409가 둘 다 있다. Miro 추천은 403이다. ([#17], [Miro 10-2])
 - 다른 회원 프로필의 `role`과 `locked` 공개. 지금 API는 모두에게 준다. Miro 추천은 본인과 관리자에게만 주는 것이다. ([#18], [Miro 10-2])
 - 잠금 필드 이름. 회원 응답과 잠금 요청은 [API 안내](../api/README.md)에서 `locked`로 확정했지만, 회원 검색의 조건과 정렬은 아직 `isLocked`다. 노션 v4도 `isLocked`라 맞춰야 한다. ([노션 v4] U02 비교표)
-- 프로필 사진의 저장 위치, 형식, 크기. Miro 추천은 S3, JPG·PNG·WebP, 5MB다. ([#6], [Miro 10-1])
 - 소셜 계정을 회원 애그리거트에 넣을지 따로 둘지. [#41]의 ‘시작 전에 정할 것’에도 없는 항목이다. ([#41])
 - 임시 비밀번호 메일을 보낼 서비스 ([#15])
 - 시청룸과 서로 조회하면 순환 의존이 된다. 순환이 생기면 이벤트로 처리하기로 했지만, 프로필에 보여줄 시청 중인 작품처럼 바로 값을 받아야 하는 조회를 어떻게 할지는 남아 있다. ([#18], [#37], [Miro 9-3])
@@ -159,12 +161,14 @@ classDiagram
 [#6]: https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/issues/6
 [#7]: https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/issues/7
 [#8]: https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/issues/8
+[#12]: https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/issues/12
 [#14]: https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/issues/14
 [#15]: https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/issues/15
 [#16]: https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/issues/16
 [#17]: https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/issues/17
 [#18]: https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/issues/18
 [#20]: https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/issues/20
+[#34]: https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/issues/34
 [#37]: https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/issues/37
 [#41]: https://github.com/SB14-MoPL/sb14-MoPL-team03-backend/issues/41
 [Miro 10-1]: https://miro.com/app/board/uXjVEB8Ol1Q=/?moveToWidget=3458764694230333336
