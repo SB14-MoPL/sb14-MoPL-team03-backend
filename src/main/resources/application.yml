@@ -26,6 +26,8 @@ spring:
 
 server:
   port: 8080
+  tomcat:
+    max-swallow-size: 30MB # 기본값 2MB면 업로드 한도를 넘었을 때 400 응답 전에 연결이 끊긴다
 
 management:
   endpoints:
