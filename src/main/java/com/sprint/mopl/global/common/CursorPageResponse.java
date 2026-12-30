@@ -36,4 +36,16 @@ public record CursorPageResponse<T>(
                 sortBy,
                 sortDirection);
     }
+
+    /** 커서와 개수는 그대로 두고 목록의 각 항목만 바꾼다. */
+    public <R> CursorPageResponse<R> map(Function<T, R> mapper) {
+        return new CursorPageResponse<>(
+                data.stream().map(mapper).toList(),
+                nextCursor,
+                nextIdAfter,
+                hasNext,
+                totalCount,
+                sortBy,
+                sortDirection);
+    }
 }
