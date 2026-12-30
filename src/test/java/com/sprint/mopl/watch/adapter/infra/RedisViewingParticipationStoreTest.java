@@ -8,6 +8,10 @@ import com.sprint.mopl.watch.domain.ParticipationRole;
 import com.sprint.mopl.watch.domain.ViewingParticipation;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -70,6 +74,32 @@ class RedisViewingParticipationStoreTest {
 
         assertThat(entered).isFalse();
         assertThat(savedParticipation()).isEqualTo(first);
+    }
+
+    @Test
+    @DisplayName("두 방에 동시에 입장하면 하나만 성공한다")
+    void onlyOneEntersConcurrently() throws Exception {
+        ViewingParticipation roomA = participationIn(UUID.randomUUID());
+        ViewingParticipation roomB = participationIn(UUID.randomUUID());
+        CountDownLatch start = new CountDownLatch(1);
+
+        try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+            Future<Boolean> enteredA = executor.submit(() -> {
+                start.await();
+                return store.enter(roomA);
+            });
+            Future<Boolean> enteredB = executor.submit(() -> {
+                start.await();
+                return store.enter(roomB);
+            });
+
+            start.countDown();
+
+            Boolean a = enteredA.get();
+            Boolean b = enteredB.get();
+
+            assertThat(a).isNotEqualTo(b);
+        }
     }
 
     private ViewingParticipation participationIn(UUID roomId) {
