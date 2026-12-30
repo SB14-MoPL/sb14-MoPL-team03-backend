@@ -1,11 +1,14 @@
 package com.sprint.mopl.watch.adapter.infra;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.sprint.mopl.global.common.RedisKeys;
+import com.sprint.mopl.global.exception.MoplException;
 import com.sprint.mopl.support.IntegrationTest;
 import com.sprint.mopl.watch.domain.ParticipationRole;
 import com.sprint.mopl.watch.domain.ViewingParticipation;
+import com.sprint.mopl.watch.domain.WatchErrorCode;
 import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -16,7 +19,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.http.HttpStatus;
 import tools.jackson.databind.json.JsonMapper;
 
 @IntegrationTest
@@ -99,6 +104,36 @@ class RedisViewingParticipationStoreTest {
             Boolean b = enteredB.get();
 
             assertThat(a).isNotEqualTo(b);
+        }
+    }
+
+    @Test
+    @DisplayName("입장을 취소하면 다시 입장할 수 있다")
+    void entersAgainAfterCancel() {
+        ViewingParticipation first = participationIn(UUID.randomUUID());
+        store.enter(first);
+
+        store.cancelEntry(first);
+
+        assertThat(store.enter(participationIn(UUID.randomUUID()))).isTrue();
+    }
+
+    @Test
+    @DisplayName("Redis에 연결할 수 없으면 503으로 거절한다")
+    void rejectsWhenRedisIsDown() {
+        LettuceConnectionFactory unreachable = new LettuceConnectionFactory("localhost", 1);
+        unreachable.afterPropertiesSet();
+        unreachable.start();
+        try {
+            var brokenStore = new RedisViewingParticipationStore(new StringRedisTemplate(unreachable), jsonMapper);
+
+            assertThatThrownBy(() -> brokenStore.enter(participationIn(UUID.randomUUID())))
+                    .isInstanceOfSatisfying(MoplException.class, e -> {
+                        assertThat(e.getErrorCode()).isEqualTo(WatchErrorCode.PARTICIPATION_UNAVAILABLE);
+                        assertThat(e.getErrorCode().getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+                    });
+        } finally {
+            unreachable.destroy();
         }
     }
 
