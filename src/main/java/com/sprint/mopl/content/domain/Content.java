@@ -26,11 +26,11 @@ public class Content extends BaseUpdatableEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "type", nullable = false, length = 10)
-    private ContentType type; // enum
+    private ContentType type;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "source", nullable = false, length = 20)
-    private ContentSource source; // enum
+    private ContentSource source;
 
     @Column(name = "external_id")
     private String externalId;
@@ -100,25 +100,13 @@ public class Content extends BaseUpdatableEntity {
             String thumbnailUrl) {
         validateRequiredFields(type, title, description);
         if (source == null || source == ContentSource.ADMIN) {
-            throw new IllegalArgumentException("외부 수집 콘텐츠의 source는 TMDB 또는 SPORTS_DB여야 함");
+            throw new IllegalArgumentException("외부 수집 작품의 source는 TMDB 또는 SPORTS_DB여야 함");
         }
         if (externalId == null || externalId.isBlank()) {
-            throw new IllegalArgumentException("외부 수집 콘텐츠는 externalId가 필수입니다.");
+            throw new IllegalArgumentException("외부 수집 작품은 externalId가 필수입니다.");
         }
 
         return new Content(type, source, externalId, title, description, tags, thumbnailUrl, false);
-    }
-
-    private static void validateRequiredFields(ContentType type, String title, String description) {
-        if (type == null) {
-            throw new IllegalArgumentException("작품 유형(type)은 필수임");
-        }
-        if (title == null || title.isBlank()) {
-            throw new IllegalArgumentException("작품 제목은 비어 있을 수 없음");
-        }
-        if (description == null || description.isBlank()) {
-            throw new IllegalArgumentException("작품 설명은 비어 있을 수 없음");
-        }
     }
 
     public double getRating() {
@@ -130,5 +118,17 @@ public class Content extends BaseUpdatableEntity {
 
     public boolean isDeleted() {
         return this.deletedAt != null;
+    }
+
+    private static void validateRequiredFields(ContentType type, String title, String description) {
+        if (type == null) {
+            throw new IllegalArgumentException("작품 유형은 필수임");
+        }
+        if (title == null || title.isBlank()) {
+            throw new IllegalArgumentException("작품 제목은 비어 있을 수 없음");
+        }
+        if (description == null || description.isBlank()) {
+            throw new IllegalArgumentException("작품 설명은 비어 있을 수 없음");
+        }
     }
 }

@@ -62,7 +62,7 @@ public class ContentRepositoryImpl implements ContentRepositoryCustom {
         return count;
     }
 
-    // 카테고리 필터
+    // 작품 유형 조건
     private BooleanExpression typeEq(ContentType typeEqual) {
         if (typeEqual == null) {
             return null;
@@ -70,7 +70,7 @@ public class ContentRepositoryImpl implements ContentRepositoryCustom {
         return QContent.content.type.eq(typeEqual);
     }
 
-    // 검색어 필터
+    // 검색어 조건
     private BooleanExpression keywordContains(String keyword, SearchScope scope) {
         if (keyword == null || keyword.isBlank()) {
             return null;
@@ -91,7 +91,7 @@ public class ContentRepositoryImpl implements ContentRepositoryCustom {
         return titleOrTag.or(content.description.containsIgnoreCase(keyword));
     }
 
-    // 태그 검색 조건
+    // 태그 조건
     private BooleanExpression tagsIn(List<String> tagsIn) {
         if (tagsIn == null || tagsIn.isEmpty()) {
             return null;
@@ -110,7 +110,7 @@ public class ContentRepositoryImpl implements ContentRepositoryCustom {
         String cursor = cursorRequest.cursor();
         UUID idAfter = cursorRequest.idAfter();
 
-        // 첫 페이지일 때, 커서 조건 필요 없음
+        // 첫 페이지인 경우
         if (cursor == null || idAfter == null) {
             return null;
         }
@@ -121,7 +121,7 @@ public class ContentRepositoryImpl implements ContentRepositoryCustom {
         // 평점순
         if ("rate".equals(sortBy)) {
             double cursorRate = Double.parseDouble(cursor);
-            NumberExpression<Double> rating = getRatingFormula();
+            NumberExpression<Double> rating = getRatingCalculation();
 
             if (isDesc) {
                 return rating.lt(cursorRate).or(rating.eq(cursorRate).and(content.id.lt(idAfter)));
@@ -150,7 +150,9 @@ public class ContentRepositoryImpl implements ContentRepositoryCustom {
 
         OrderSpecifier<?> firstOrder;
         if ("rate".equals(sortBy)) {
-            firstOrder = isDesc ? getRatingFormula().desc() : getRatingFormula().asc();
+            firstOrder = isDesc
+                    ? getRatingCalculation().desc()
+                    : getRatingCalculation().asc();
         } else {
             firstOrder = isDesc ? content.createdAt.desc() : content.createdAt.asc();
         }
@@ -161,7 +163,7 @@ public class ContentRepositoryImpl implements ContentRepositoryCustom {
     }
 
     // 평점 계산 (리뷰가 0개면 0점, 아니면 총점 / 리뷰수)
-    private NumberExpression<Double> getRatingFormula() {
+    private NumberExpression<Double> getRatingCalculation() {
         QContent content = QContent.content;
         return new CaseBuilder()
                 .when(content.reviewCount.eq(0L))

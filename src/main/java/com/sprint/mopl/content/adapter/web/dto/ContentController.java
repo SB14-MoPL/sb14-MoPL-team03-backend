@@ -23,12 +23,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class ContentController {
     private final ContentQueryService contentQueryService;
 
+    // 작품 상세 조회
     @GetMapping("/{contentId}")
     @ResponseStatus(HttpStatus.OK)
     public ContentDetailDto getContent(@PathVariable UUID contentId) {
         return contentQueryService.getContent(contentId);
     }
 
+    // 작품 목록 조회
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
     public CursorPageResponse<ContentDto> getContents(

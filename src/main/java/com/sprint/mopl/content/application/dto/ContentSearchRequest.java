@@ -14,16 +14,16 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class ContentSearchRequest {
-    private String typeEqual; // 카테고리 필터
+    private String typeEqual;
 
-    private String keywordLike; // 검색어
+    private String keywordLike;
 
-    private List<String> tagsIn; // 태그 필터
+    private List<String> tagsIn;
 
     @NotBlank
-    private String sortBy; // 정렬 기준
+    private String sortBy;
 
-    private SearchScope scope; // 검색 범위
+    private SearchScope scope;
 
     public SearchScope getScopeOrDefault() {
         return (scope != null) ? scope : SearchScope.ALL;
