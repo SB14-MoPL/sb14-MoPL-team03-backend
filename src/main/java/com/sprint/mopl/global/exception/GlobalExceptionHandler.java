@@ -1,5 +1,6 @@
 package com.sprint.mopl.global.exception;
 
+import com.sprint.mopl.global.storage.ImageErrorCode;
 import jakarta.validation.ConstraintViolationException;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 @Slf4j
 @RestControllerAdvice
@@ -58,6 +60,16 @@ public class GlobalExceptionHandler {
         ErrorCode errorCode = CommonErrorCode.INVALID_REQUEST;
         log.atLevel(errorCode.getLevel())
                 .log("잘못된 요청 - exceptionType: {}", e.getClass().getSimpleName());
+        return ResponseEntity.status(errorCode.getStatus())
+                .body(ErrorResponse.of(e.getClass().getSimpleName(), errorCode.getMessage(), Map.of()));
+    }
+
+    // 서버 업로드 한도(10MB)를 넘으면 컨트롤러 전에 막혀 기본 응답이 413이 되므로, 5MB 초과와 같은 400으로 맞춘다.
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException e) {
+        ErrorCode errorCode = ImageErrorCode.IMAGE_TOO_LARGE;
+        log.atLevel(errorCode.getLevel())
+                .log("업로드 한도 초과 - exceptionType: {}", e.getClass().getSimpleName());
         return ResponseEntity.status(errorCode.getStatus())
                 .body(ErrorResponse.of(e.getClass().getSimpleName(), errorCode.getMessage(), Map.of()));
     }
