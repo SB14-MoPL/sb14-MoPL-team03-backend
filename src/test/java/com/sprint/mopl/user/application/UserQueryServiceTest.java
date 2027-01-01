@@ -3,9 +3,11 @@ package com.sprint.mopl.user.application;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.sprint.mopl.support.IntegrationTest;
+import com.sprint.mopl.user.api.UserSummary;
 import com.sprint.mopl.user.api.port.UserQueryPort;
 import com.sprint.mopl.user.domain.User;
 import com.sprint.mopl.user.domain.UserRepository;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -43,5 +45,22 @@ class UserQueryServiceTest {
 
         assertThat(userQueryPort.isLocked(woody.getId())).isTrue();
         assertThat(userQueryPort.existsById(woody.getId())).isTrue();
+    }
+
+    @Test
+    @DisplayName("여러 회원의 이름과 사진을 주고, 없는 회원은 뺀다")
+    void findSummaries() {
+        User woody = User.create("woody@example.com", "우디", "hash");
+        ReflectionTestUtils.setField(woody, "profileImageUrl", "/images/woody.png"); // TODO #18: 사진 수정 기능이 생기면 바꾼다
+        userRepository.saveAndFlush(woody);
+        User buzz = userRepository.saveAndFlush(User.create("buzz@example.com", "버즈", "hash"));
+
+        List<UserSummary> summaries =
+                userQueryPort.findSummaries(List.of(woody.getId(), buzz.getId(), UUID.randomUUID()));
+
+        assertThat(summaries)
+                .containsExactlyInAnyOrder(
+                        new UserSummary(woody.getId(), "우디", "/images/woody.png"),
+                        new UserSummary(buzz.getId(), "버즈", null));
     }
 }
