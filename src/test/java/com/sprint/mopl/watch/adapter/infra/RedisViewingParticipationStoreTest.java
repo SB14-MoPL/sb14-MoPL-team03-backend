@@ -178,6 +178,29 @@ class RedisViewingParticipationStoreTest {
     }
 
     @Test
+    @DisplayName("방의 참여자를 먼저 입장한 순서대로 꺼낸다")
+    void findsMembersInJoinedOrder() {
+        UUID roomId = UUID.randomUUID();
+        UUID otherUserId = UUID.randomUUID();
+        ViewingParticipation late = participationIn(roomId);
+        ViewingParticipation early = ViewingParticipation.create(
+                otherUserId, roomId, UUID.randomUUID(), ParticipationRole.HOST, JOINED_AT.minusSeconds(60));
+        store.enter(late);
+        store.enter(early);
+        try {
+            assertThat(store.findMembers(roomId)).containsExactly(early, late);
+        } finally {
+            redisTemplate.delete(RedisKeys.presence(otherUserId));
+        }
+    }
+
+    @Test
+    @DisplayName("참여자가 없는 방은 빈 목록을 준다")
+    void findsNoMembers() {
+        assertThat(store.findMembers(UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
     @DisplayName("Redis에 연결할 수 없으면 503으로 거절한다")
     void rejectsWhenRedisIsDown() {
         LettuceConnectionFactory unreachable = new LettuceConnectionFactory("localhost", 1);

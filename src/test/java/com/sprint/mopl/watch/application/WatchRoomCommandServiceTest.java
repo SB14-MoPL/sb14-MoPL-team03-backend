@@ -173,5 +173,10 @@ class WatchRoomCommandServiceTest {
 
         @Override
         public void cancelEntry(ViewingParticipation participation) {}
+
+        @Override
+        public List<ViewingParticipation> findMembers(UUID roomId) {
+            return List.of();
+        }
     }
 }
