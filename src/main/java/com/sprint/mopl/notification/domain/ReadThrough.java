@@ -1,5 +1,6 @@
 package com.sprint.mopl.notification.domain;
 
+import com.sprint.mopl.global.common.InstantParser;
 import com.sprint.mopl.global.exception.MoplException;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
@@ -39,8 +40,7 @@ public record ReadThrough(UUID receiverId, Instant updatedAt, UUID notificationI
             throw invalidReadThrough();
         }
         try {
-            return new ReadThrough(
-                    UUID.fromString(parts[0]), UpdatedAtParser.parse(parts[1]), UUID.fromString(parts[2]));
+            return new ReadThrough(UUID.fromString(parts[0]), InstantParser.parse(parts[1]), UUID.fromString(parts[2]));
         } catch (IllegalArgumentException | DateTimeParseException e) {
             throw invalidReadThrough();
         }
