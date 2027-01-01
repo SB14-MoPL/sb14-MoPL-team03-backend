@@ -184,7 +184,7 @@ erDiagram
 ## 주요 규칙
 
 - **기본 키 및 공통 부모**: 모든 `id`는 `BaseEntity`의 `@UuidGenerator(style = UuidGenerator.Style.VERSION_7)`로 애플리케이션에서 UUIDv7을 생성해 `BINARY(16)`으로 저장합니다. 엔티티는 용도에 따라 `BaseEntity`(`id`, `created_at`) 또는 `BaseUpdatableEntity`(`updated_at` 추가)를 상속하며, 논리 삭제용 부모 클래스는 두지 않고 필요한 엔티티에 `deletedAt`과 삭제 메서드를 직접 둡니다.
-  - 예외: `playlist_items`는 `created_at` 대신 `added_at`을 쓰고, `temporary_passwords`, `conversation_reads`, `notification_events`는 `id`와 `created_at`이 없어 그대로 상속하면 앱 시작 시 스키마 검사에 실패합니다. 매핑 방법은 구현하면서 정합니다.
+  - 예외: `playlist_items`는 `created_at` 대신 `added_at`을 쓰고, `temporary_passwords`, `conversation_reads`, `notification_events`는 `id`와 `created_at`이 없어 그대로 상속하면 앱 시작 시 스키마 검사에 실패합니다. `conversation_reads`는 공통 부모 없이 `conversation_id`와 `user_id`를 `@IdClass`로 묶어 기본 키로 매핑합니다. 나머지 테이블의 매핑 방법은 구현하면서 정합니다.
 - **대소문자 구분 식별자**: `playlist_items.youtube_id`, `contents.external_id`, `social_accounts.subject`는 `utf8mb4_unicode_ci`에서 대소문자만 다른 값이 중복으로 거절되는 것을 막기 위해 `utf8mb4_bin` 콜레이션을 사용합니다.
 - **시각·불리언·태그**: 시각은 `DATETIME(6)`, 불리언은 `BOOLEAN`, `contents.tags`는 `JSON`을 사용합니다.
 - **태그 검색**: 검색은 영문 대소문자를 구분하지 않습니다. `contents.tags`는 `JSON`이라 `LIKE`나 `JSON_SEARCH`로 바로 찾으면 대소문자를 구분하므로(MySQL 8.4에서 확인), 비교할 때 구분하지 않도록 처리해야 합니다.

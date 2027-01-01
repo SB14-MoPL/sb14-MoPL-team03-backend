@@ -70,7 +70,7 @@ refactor: 회원가입 검증 로직 메서드 분리 #7
 
 ```text
 com.sprint.mopl
-├── global/             common · config · exception · metric · web (도메인 로직 금지)
+├── global/             common · config · exception · metric · storage · web (도메인 로직 금지)
 └── <module>/           api · adapter/{web, listener, batch, infra} · application · domain
 ```
 
@@ -82,7 +82,7 @@ com.sprint.mopl
   - `adapter/web`·`adapter/listener`는 `adapter/infra`에 직접 의존하지 않습니다.
   - `global`은 모듈에 의존하지 않습니다.
   - 모듈 간 순환 의존을 금지합니다.
-- 읽기 전용 조회(`~QueryRepository`)의 타 모듈 조인은 예외입니다. 첫 조인을 추가할 때 `ArchitectureTest`에 예외를 넣습니다.
+- 읽기 전용 조회(`~QueryRepository`)의 타 모듈 조인은 예외입니다. `ArchitectureTest`도 `~QueryRepository`가 다른 모듈의 QueryDSL Q클래스를 쓰는 것은 허용합니다.
 
 ## 로컬 실행 & 프론트엔드 서빙
 
