@@ -1,7 +1,9 @@
 package com.sprint.mopl.watch.adapter.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -28,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
@@ -140,6 +143,46 @@ class WatchRoomControllerTest {
         getState(woody, UUID.randomUUID())
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value(WatchErrorCode.ROOM_NOT_FOUND.getMessage()));
+    }
+
+    @Test
+    @DisplayName("방을 만들면 201이고 방장이 입장한 상태를 준다")
+    void createsRoom() throws Exception {
+        createRoom(buzz, "버즈와 같이 봐요")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.membershipId").isNotEmpty())
+                .andExpect(jsonPath("$.resumed").value(false))
+                .andExpect(jsonPath("$.snapshot.room.title").value("버즈와 같이 봐요"))
+                .andExpect(jsonPath("$.snapshot.room.host.name").value("버즈"))
+                .andExpect(jsonPath("$.snapshot.members.length()").value(1))
+                .andExpect(jsonPath("$.snapshot.members[0].user.name").value("버즈"))
+                .andExpect(jsonPath("$.snapshot.members[0].role").value("HOST"));
+    }
+
+    @Test
+    @DisplayName("이미 참여 중이면 방을 만들 수 없고 409다")
+    void rejectsCreateWhenParticipating() throws Exception {
+        createRoom(woody, "두 번째 방")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(WatchErrorCode.ALREADY_PARTICIPATING.getMessage()));
+    }
+
+    @Test
+    @DisplayName("제목은 100자까지 되고 101자는 400이다")
+    void limitsTitleLength() throws Exception {
+        createRoom(buzz, "가".repeat(101)).andExpect(status().isBadRequest());
+        createRoom(buzz, "가".repeat(100)).andExpect(status().isCreated());
+    }
+
+    private ResultActions createRoom(UUID userId, String title) throws Exception {
+        String body = """
+                {"contentId": "%s", "title": "%s", "connectionId": "%s"}
+                """.formatted(UUID.randomUUID(), title, UUID.randomUUID());
+        return mockMvc.perform(post("/api/rooms")
+                .with(csrf())
+                .header("X-User-Id", userId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
     }
 
     private ResultActions getState(UUID userId, UUID roomId) throws Exception {

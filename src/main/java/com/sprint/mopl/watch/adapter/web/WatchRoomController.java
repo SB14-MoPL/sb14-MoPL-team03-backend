@@ -32,7 +32,7 @@ public class WatchRoomController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public AdmissionResponse create(@LoginUserId UUID userId, @RequestBody @Valid WatchRoomCreateRequest request) {
-        throw new UnsupportedOperationException();
+        return AdmissionResponse.from(watchRoomApplicationService.create(request.toCommand(userId)));
     }
 
     @Operation(summary = "시청룸 입장")
