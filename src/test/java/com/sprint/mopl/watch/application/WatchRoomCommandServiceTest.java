@@ -60,8 +60,10 @@ class WatchRoomCommandServiceTest {
 
     @AfterEach
     void cleanUp() {
+        List<WatchRoom> rooms = savedRooms();
         redisTemplate.delete(RedisKeys.presence(hostId));
-        watchRoomRepository.deleteAll(savedRooms());
+        rooms.forEach(room -> redisTemplate.delete(RedisKeys.members(room.getId())));
+        watchRoomRepository.deleteAll(rooms);
     }
 
     @Test
@@ -79,6 +81,8 @@ class WatchRoomCommandServiceTest {
         assertThat(participation.roomId()).isEqualTo(room.getId());
         assertThat(participation.connectionId()).isEqualTo(connectionId);
         assertThat(participation.role()).isEqualTo(ParticipationRole.HOST);
+        assertThat(redisTemplate.opsForHash().keys(RedisKeys.members(room.getId())))
+                .containsExactly(hostId.toString());
     }
 
     @Test
@@ -111,13 +115,15 @@ class WatchRoomCommandServiceTest {
     @Test
     @DisplayName("입장한 뒤 방 저장이 취소되면 입장도 취소한다")
     void cancelsEntryWhenTransactionRollsBack() {
-        transactionTemplate.executeWithoutResult(status -> {
-            service.create(command());
+        UUID roomId = transactionTemplate.execute(status -> {
+            CreateWatchRoomResult result = service.create(command());
             status.setRollbackOnly();
+            return result.room().getId();
         });
 
         assertThat(savedRooms()).isEmpty();
         assertThat(redisTemplate.hasKey(RedisKeys.presence(hostId))).isFalse();
+        assertThat(redisTemplate.hasKey(RedisKeys.members(roomId))).isFalse();
     }
 
     @Test

@@ -10,7 +10,9 @@ import com.sprint.mopl.watch.domain.ParticipationRole;
 import com.sprint.mopl.watch.domain.ViewingParticipation;
 import com.sprint.mopl.watch.domain.WatchErrorCode;
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -39,10 +41,12 @@ class RedisViewingParticipationStoreTest {
     JsonMapper jsonMapper;
 
     private final UUID userId = UUID.randomUUID();
+    private final Set<UUID> roomIds = ConcurrentHashMap.newKeySet();
 
     @AfterEach
     void cleanUp() {
         redisTemplate.delete(RedisKeys.presence(userId));
+        roomIds.forEach(roomId -> redisTemplate.delete(RedisKeys.members(roomId)));
     }
 
     @Test
@@ -54,6 +58,41 @@ class RedisViewingParticipationStoreTest {
 
         assertThat(entered).isTrue();
         assertThat(savedParticipation()).isEqualTo(participation);
+    }
+
+    @Test
+    @DisplayName("입장하면 방의 참여자 명단에도 참여 정보를 저장한다")
+    void addsToRoomMembers() {
+        ViewingParticipation participation = participationIn(UUID.randomUUID());
+
+        store.enter(participation);
+
+        assertThat(savedMember(participation)).isEqualTo(participation);
+    }
+
+    @Test
+    @DisplayName("입장을 거절당한 방의 참여자 명단에는 들어가지 않는다")
+    void doesNotAddToMembersWhenRejected() {
+        ViewingParticipation rejected = participationIn(UUID.randomUUID());
+        store.enter(participationIn(UUID.randomUUID()));
+
+        store.enter(rejected);
+
+        assertThat(redisTemplate.hasKey(RedisKeys.members(rejected.roomId()))).isFalse();
+    }
+
+    @Test
+    @DisplayName("참여자 명단에 저장하지 못하면 503으로 거절하고 참여 정보도 남기지 않는다")
+    void leavesNothingWhenMemberIsNotSaved() {
+        ViewingParticipation participation = participationIn(UUID.randomUUID());
+        redisTemplate.opsForValue().set(RedisKeys.members(participation.roomId()), "Hash가 아닌 값");
+
+        assertThatThrownBy(() -> store.enter(participation))
+                .isInstanceOfSatisfying(
+                        MoplException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(WatchErrorCode.PARTICIPATION_UNAVAILABLE));
+
+        assertThat(redisTemplate.hasKey(RedisKeys.presence(userId))).isFalse();
     }
 
     @Test
@@ -119,6 +158,26 @@ class RedisViewingParticipationStoreTest {
     }
 
     @Test
+    @DisplayName("입장을 취소하면 참여자 명단에서 그 회원만 빠진다")
+    void removesOnlyCanceledMember() {
+        UUID roomId = UUID.randomUUID();
+        UUID otherUserId = UUID.randomUUID();
+        ViewingParticipation canceled = participationIn(roomId);
+        ViewingParticipation other =
+                ViewingParticipation.create(otherUserId, roomId, UUID.randomUUID(), ParticipationRole.HOST, JOINED_AT);
+        store.enter(canceled);
+        store.enter(other);
+        try {
+            store.cancelEntry(canceled);
+
+            assertThat(redisTemplate.opsForHash().keys(RedisKeys.members(roomId)))
+                    .containsExactly(otherUserId.toString());
+        } finally {
+            redisTemplate.delete(RedisKeys.presence(otherUserId));
+        }
+    }
+
+    @Test
     @DisplayName("Redis에 연결할 수 없으면 503으로 거절한다")
     void rejectsWhenRedisIsDown() {
         LettuceConnectionFactory unreachable = new LettuceConnectionFactory("localhost", 1);
@@ -138,7 +197,17 @@ class RedisViewingParticipationStoreTest {
     }
 
     private ViewingParticipation participationIn(UUID roomId) {
+        roomIds.add(roomId);
         return ViewingParticipation.create(userId, roomId, UUID.randomUUID(), ParticipationRole.VIEWER, JOINED_AT);
+    }
+
+    private ViewingParticipation savedMember(ViewingParticipation participation) {
+        Object value = redisTemplate
+                .opsForHash()
+                .get(
+                        RedisKeys.members(participation.roomId()),
+                        participation.userId().toString());
+        return jsonMapper.readValue((String) value, ViewingParticipation.class);
     }
 
     private ViewingParticipation savedParticipation() {
