@@ -1,4 +1,4 @@
-package com.sprint.mopl.content.adapter.web.dto;
+package com.sprint.mopl.content.adapter.web;
 
 import com.sprint.mopl.content.application.ContentQueryService;
 import com.sprint.mopl.content.application.dto.ContentDetailDto;

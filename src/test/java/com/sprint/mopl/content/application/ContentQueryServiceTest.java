@@ -144,21 +144,65 @@ class ContentQueryServiceTest {
         searchRequest.setSortBy("createdAt");
         CursorRequest firstPageRequest = new CursorRequest(null, null, 2, SortDirection.DESCENDING);
 
-        // when - 첫 번째 페이지 (2개 조회)
+        // when
         CursorPageResponse<ContentDto> firstPage = contentQueryService.getContents(firstPageRequest, searchRequest);
 
-        // then - 첫 번째 페이지 검증
+        // then
         assertThat(firstPage.data()).hasSize(2);
         assertThat(firstPage.hasNext()).isTrue();
         assertThat(firstPage.totalCount()).isEqualTo(3L);
 
-        // when - 첫 페이지의 nextCursor와 nextIdAfter로 두 번째 페이지 조회
+        // when
         CursorRequest secondPageRequest =
                 new CursorRequest(firstPage.nextCursor(), firstPage.nextIdAfter(), 2, SortDirection.DESCENDING);
         CursorPageResponse<ContentDto> secondPage = contentQueryService.getContents(secondPageRequest, searchRequest);
 
-        // then - 두 번째 페이지 검증 - (나머지 1개 조회, 다음 페이지 없음)
+        // then
         assertThat(secondPage.data()).hasSize(1);
         assertThat(secondPage.hasNext()).isFalse();
+    }
+
+    @Test
+    @DisplayName("검색 범위가 TITLE_TAG일 때는 제목과 태그에서만 검색한다")
+    void getContentsSearchByTitleTag() {
+        // given
+        saveContent(ContentType.movie, "매트릭스", "가상현실 이야기", List.of("SF"));
+        saveContent(ContentType.movie, "타이타닉", "가상현실이 아닌 바다 이야기", List.of("로맨스"));
+
+        ContentSearchRequest searchRequest = new ContentSearchRequest();
+        searchRequest.setKeywordLike("가상현실");
+        searchRequest.setScope(SearchScope.TITLE_TAG);
+        searchRequest.setSortBy("createdAt");
+        CursorRequest cursorRequest = new CursorRequest(null, null, 10, SortDirection.DESCENDING);
+
+        // when
+        CursorPageResponse<ContentDto> result = contentQueryService.getContents(cursorRequest, searchRequest);
+
+        // then
+        assertThat(result.data()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("평점순(rate)과 오름차순으로 목록 및 다음 페이지를 조회한다")
+    void getContentsSortByRate() {
+        // given
+        saveContent(ContentType.movie, "영화A", "설명A", List.of("액션"));
+        saveContent(ContentType.movie, "영화B", "설명B", List.of("액션"));
+
+        ContentSearchRequest searchRequest = new ContentSearchRequest();
+        searchRequest.setSortBy("rate");
+        CursorRequest firstPageRequest = new CursorRequest(null, null, 1, SortDirection.ASCENDING);
+
+        // when
+        CursorPageResponse<ContentDto> firstPage = contentQueryService.getContents(firstPageRequest, searchRequest);
+
+        // then & when
+        assertThat(firstPage.data()).hasSize(1);
+        assertThat(firstPage.hasNext()).isTrue();
+
+        CursorRequest secondPageRequest =
+                new CursorRequest(firstPage.nextCursor(), firstPage.nextIdAfter(), 1, SortDirection.ASCENDING);
+        CursorPageResponse<ContentDto> secondPage = contentQueryService.getContents(secondPageRequest, searchRequest);
+        assertThat(secondPage.data()).hasSize(1);
     }
 }
