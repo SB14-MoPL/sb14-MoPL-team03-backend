@@ -2,6 +2,7 @@ package com.sprint.mopl.follow.adapter.web;
 
 import com.sprint.mopl.follow.adapter.web.dto.FollowRequest;
 import com.sprint.mopl.follow.adapter.web.dto.FollowResponse;
+import com.sprint.mopl.follow.application.FollowApplicationService;
 import com.sprint.mopl.follow.application.FollowCommandService;
 import com.sprint.mopl.follow.application.FollowQueryService;
 import com.sprint.mopl.global.web.LoginUserId;
@@ -29,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class FollowController {
 
     private final FollowQueryService followQueryService;
+    private final FollowApplicationService followApplicationService;
     private final FollowCommandService followCommandService;
 
     @Operation(summary = "팔로워 수")
@@ -54,7 +56,7 @@ public class FollowController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public FollowResponse follow(@LoginUserId UUID userId, @RequestBody @Valid FollowRequest request) {
-        return FollowResponse.from(followCommandService.follow(userId, request.followeeId()));
+        return FollowResponse.from(followApplicationService.follow(userId, request.followeeId()));
     }
 
     @Operation(summary = "팔로우 취소", description = "내가 시작한 팔로우만 취소한다.")

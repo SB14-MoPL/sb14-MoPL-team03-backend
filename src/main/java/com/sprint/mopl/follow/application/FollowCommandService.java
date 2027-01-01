@@ -5,7 +5,6 @@ import com.sprint.mopl.follow.domain.Follow;
 import com.sprint.mopl.follow.domain.FollowErrorCode;
 import com.sprint.mopl.follow.domain.FollowRepository;
 import com.sprint.mopl.global.exception.MoplException;
-import com.sprint.mopl.user.api.port.UserQueryPort;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -19,15 +18,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class FollowCommandService {
 
     private final FollowRepository followRepository;
-    private final UserQueryPort userQueryPort;
     private final ApplicationEventPublisher eventPublisher;
 
+    /** 상대 회원은 확인하지 않는다. 회원이 요청한 팔로우는 {@link FollowApplicationService}로 한다. */
     @Transactional
     public Follow follow(UUID followerId, UUID followeeId) {
-        // 1. 팔로우할 수 있는 상대인지 확인한다 — 자기 자신은 Follow가 거절한다
+        // 1. 새로 할 수 있는 팔로우인지 확인한다 — 자기 자신은 Follow가 거절한다
         Follow follow = Follow.create(followerId, followeeId);
-        validateFolloweeExists(followeeId);
-        validateFolloweeNotLocked(followeeId);
         validateNotFollowing(followerId, followeeId);
 
         // 2. 팔로우를 저장한다
@@ -50,18 +47,6 @@ public class FollowCommandService {
 
         // 2. 팔로우를 지운다
         followRepository.delete(follow);
-    }
-
-    private void validateFolloweeExists(UUID followeeId) {
-        if (!userQueryPort.existsById(followeeId)) {
-            throw new MoplException(FollowErrorCode.FOLLOWEE_NOT_FOUND);
-        }
-    }
-
-    private void validateFolloweeNotLocked(UUID followeeId) {
-        if (userQueryPort.isLocked(followeeId)) {
-            throw new MoplException(FollowErrorCode.FOLLOWEE_LOCKED);
-        }
     }
 
     private void validateNotFollowing(UUID followerId, UUID followeeId) {
