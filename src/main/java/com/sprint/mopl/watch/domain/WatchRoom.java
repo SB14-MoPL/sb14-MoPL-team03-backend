@@ -66,7 +66,7 @@ public class WatchRoom extends BaseEntity {
         this.closedAt = closedAt;
     }
 
-    private void validateOpen() {
+    public void validateOpen() {
         if (isClosed()) throw new MoplException(WatchErrorCode.ROOM_CLOSED);
     }
 }

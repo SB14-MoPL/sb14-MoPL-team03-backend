@@ -5,6 +5,7 @@ import com.sprint.mopl.watch.adapter.web.dto.AdmissionResponse;
 import com.sprint.mopl.watch.adapter.web.dto.RoomStateResponse;
 import com.sprint.mopl.watch.adapter.web.dto.WatchRoomCreateRequest;
 import com.sprint.mopl.watch.adapter.web.dto.WatchRoomEnterRequest;
+import com.sprint.mopl.watch.application.WatchRoomApplicationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -25,6 +26,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class WatchRoomController {
 
+    private final WatchRoomApplicationService watchRoomApplicationService;
+
     @Operation(summary = "시청룸 개설과 자동 입장")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -42,6 +45,6 @@ public class WatchRoomController {
     @Operation(summary = "방 상태와 참여자 조회")
     @GetMapping("/{roomId}")
     public RoomStateResponse getState(@LoginUserId UUID userId, @PathVariable UUID roomId) {
-        throw new UnsupportedOperationException();
+        return RoomStateResponse.from(watchRoomApplicationService.getState(roomId, userId));
     }
 }
