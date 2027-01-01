@@ -6,6 +6,7 @@ import com.sprint.mopl.content.application.dto.ContentDto;
 import com.sprint.mopl.content.application.dto.ContentSearchRequest;
 import com.sprint.mopl.global.common.CursorPageResponse;
 import com.sprint.mopl.global.common.CursorRequest;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+@Tag(name = "작품")
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/contents")
